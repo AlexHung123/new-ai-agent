@@ -14,6 +14,7 @@ import { formatWritingBytes } from '@/lib/writing/types';
 import { HtmlPageEmbed } from './HtmlPageEmbed';
 import PreviewTabBar from './PreviewTabBar';
 import { useRightPanel } from './RightPanelContext';
+import StudioRail from './studio/StudioRail';
 
 type FilePayload = {
   path: string;
@@ -290,7 +291,11 @@ export default function WritingPreviewPanel() {
           onCloseTab={closePreviewTab}
         />
       ) : null}
-      {active?.kind === 'html' && active.pageId ? (
+      {active?.kind === 'studio' ? (
+        <div className="document-preview-body">
+          <StudioRail />
+        </div>
+      ) : active?.kind === 'html' && active.pageId ? (
         <div className="document-preview-body">
           <HtmlPageEmbed pageId={active.pageId} />
         </div>

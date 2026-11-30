@@ -1,10 +1,11 @@
 export type PreviewTab = {
   id: string;
   label: string;
-  kind: 'file' | 'html';
-  source?: 'knowledge' | 'writing';
+  kind: 'file' | 'html' | 'studio';
+  source?: 'knowledge' | 'writing' | 'studio';
   fileId?: string;
   pageId?: string;
+  studioItemId?: string;
 };
 
 export function writingFileTabId(fileId: string): string {
@@ -19,6 +20,10 @@ export function htmlPageTabId(pageId: string): string {
   return `html:${pageId}`;
 }
 
+export function studioTabId(): string {
+  return 'studio';
+}
+
 /** Same rule as pi-web `openFileTab`: one tab per document, append when new. */
 export function openPreviewTab(tabs: PreviewTab[], tab: PreviewTab): PreviewTab[] {
   const existing = tabs.find((item) => item.id === tab.id);
@@ -28,7 +33,8 @@ export function openPreviewTab(tabs: PreviewTab[], tab: PreviewTab): PreviewTab[
     existing.kind === tab.kind &&
     existing.source === tab.source &&
     existing.fileId === tab.fileId &&
-    existing.pageId === tab.pageId
+    existing.pageId === tab.pageId &&
+    existing.studioItemId === tab.studioItemId
   ) {
     return tabs;
   }

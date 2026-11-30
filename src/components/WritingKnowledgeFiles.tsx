@@ -181,7 +181,7 @@ function TreeRows({
 
 export default function WritingKnowledgeFiles() {
   const { knowledgeFolder, setKnowledgeFolder, toggleKnowledgePin } = useChat();
-  const { openKnowledgeFile } = useRightPanel();
+  const { openKnowledgeFile, studioAvailable, openStudioTab } = useRightPanel();
   const [library, setLibrary] = useState<KnowledgeLibrary>(() =>
     readLibraryTab(),
   );
@@ -232,6 +232,15 @@ export default function WritingKnowledgeFiles() {
         <button type="button" onClick={() => setKnowledgeFolder('')}>
           FILES
         </button>
+        {studioAvailable ? (
+          <button
+            type="button"
+            aria-label="Open Studio"
+            onClick={() => openStudioTab({ reason: 'user' })}
+          >
+            Studio
+          </button>
+        ) : null}
         <div className="writing-knowledge-tree-actions">
           <button
             type="button"

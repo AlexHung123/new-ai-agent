@@ -6,6 +6,7 @@ import {
   knowledgeFileTabId,
   openPreviewTab,
   shouldHidePanel,
+  studioTabId,
   writingFileTabId,
   type PreviewTab,
 } from './writingPreviewTabs';
@@ -77,6 +78,20 @@ describe('writing preview tabs', () => {
     };
     expect(tab.id).toBe('knowledge:file-a');
     expect(openPreviewTab([], tab)[0].source).toBe('knowledge');
+  });
+
+  it('opens a studio tab without duplicating it', () => {
+    const studio: PreviewTab = {
+      id: studioTabId(),
+      kind: 'studio',
+      label: 'Studio',
+      source: 'studio',
+    };
+    expect(studioTabId()).toBe('studio');
+    const once = openPreviewTab([], studio);
+    const twice = openPreviewTab(once, studio);
+    expect(once).toEqual([studio]);
+    expect(twice).toBe(once);
   });
 
   it('hides the panel when the last document tab closes', () => {

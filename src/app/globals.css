@@ -3261,3 +3261,144 @@ body:has(.html-close-itms) .document-preview-tabs {
   font-size: 12px;
   font-weight: 400;
 }
+
+.studio-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  height: 100%;
+  padding: 0.85rem 1rem 1rem;
+  overflow: auto;
+}
+
+.studio-rail-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.studio-rail-empty,
+.studio-rail-error,
+.studio-item-empty,
+.studio-html-embed-error,
+.studio-html-embed-loading {
+  margin: 0;
+  color: var(--wiki-muted, #64748b);
+  font-size: 0.85rem;
+}
+
+.studio-rail-error,
+.studio-html-embed-error {
+  color: #b91c1c;
+}
+
+.studio-type-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.studio-type-button {
+  border: 1px solid var(--wiki-border);
+  background: var(--wiki-surface, #fff);
+  border-radius: 0.45rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.studio-type-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.studio-item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.studio-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  border: 1px solid var(--wiki-border);
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--wiki-surface, #fff);
+}
+
+.studio-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1 1 10rem;
+}
+
+.studio-item-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.studio-item-meta {
+  font-size: 0.72rem;
+  color: var(--wiki-muted, #64748b);
+}
+
+.studio-item-status {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.studio-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.studio-item-actions button,
+.studio-html-embed-back,
+.studio-html-embed-download {
+  border: 1px solid var(--wiki-border);
+  background: transparent;
+  border-radius: 0.35rem;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.studio-html-embed {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  gap: 0.5rem;
+}
+
+.studio-html-embed-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.studio-html-embed-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  flex: 1;
+}
+
+.studio-html-embed-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 24rem;
+  border: 1px solid var(--wiki-border);
+  border-radius: 0.5rem;
+  background: #fff;
+}

@@ -13,3 +13,53 @@ describe('studio middleware', () => {
     expect(src).toMatch(/['"]\/api\/studio\/:path\*['"]/);
   });
 });
+
+describe('studio UI contracts', () => {
+  it('RightPanelProvider owns health probe and item poll', () => {
+    const ctx = readSrc('../../components/RightPanelContext.tsx');
+    expect(ctx).toMatch(/openStudioTab/);
+    expect(ctx).toMatch(/\/api\/studio\/health/);
+    expect(ctx).toMatch(/\/api\/studio\/items/);
+    expect(ctx).toMatch(/studioBootstrappedChatIds/);
+    expect(ctx).toMatch(/studioDismissedChatIds/);
+  });
+
+  it('StudioRail does not probe health or poll items', () => {
+    const rail = readSrc('../../components/studio/StudioRail.tsx');
+    expect(rail).not.toMatch(/\/api\/studio\/health/);
+    expect(rail).not.toMatch(/setInterval/);
+  });
+
+  it('FILES header has a Studio recovery control', () => {
+    const files = readSrc('../../components/WritingKnowledgeFiles.tsx');
+    expect(files).toMatch(/aria-label="Open Studio"/);
+    expect(files).toMatch(/openStudioTab\(\{\s*reason:\s*'user'/);
+  });
+
+  it('preview embed uses studio content route', () => {
+    const embed = readSrc('../../components/studio/StudioHtmlEmbed.tsx');
+    expect(embed).toMatch(/\/api\/studio\/items\//);
+    expect(embed).toMatch(/srcDoc/);
+    expect(embed).toMatch(/allow-scripts/);
+    expect(embed).not.toMatch(/\/api\/knowledge\/files\//);
+    expect(embed).not.toMatch(/html-pages/);
+  });
+
+  it('WritingPreviewPanel branches on kind studio', () => {
+    const panel = readSrc('../../components/WritingPreviewPanel.tsx');
+    expect(panel).toMatch(/kind === ['"]studio['"]/);
+    expect(panel).toMatch(/StudioRail/);
+  });
+
+  it('Studio infographic skill does not mention poster_save', () => {
+    const skill = readSrc('./skills/infographic/SKILL.md');
+    expect(skill).not.toMatch(/poster_save/);
+    expect(skill).toMatch(/self-contained HTML/i);
+  });
+
+  it('keeps Plus and omits Share', () => {
+    const nav = readSrc('../../components/Navbar.tsx');
+    expect(nav).toMatch(/\bPlus\b/);
+    expect(nav).not.toMatch(/\bShare\b/);
+  });
+});

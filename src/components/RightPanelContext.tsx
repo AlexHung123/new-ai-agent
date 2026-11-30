@@ -18,6 +18,9 @@ import {
 } from '@/lib/chat/rightPanel';
 import { isKnowledgeFocusMode } from '@/lib/agents';
 import { useChat } from '@/lib/hooks/useChat';
+import { DEFAULT_STUDIO_JOB_TIMEOUT_MS } from '@/lib/studio/config';
+import type { StudioItem } from '@/lib/studio/types';
+import { getAuthHeaders } from '@/lib/utils/auth';
 import {
   activeTabAfterClose,
   closePreviewTab as removePreviewTab,
@@ -25,6 +28,7 @@ import {
   knowledgeFileTabId,
   openPreviewTab,
   shouldHidePanel,
+  studioTabId,
   writingFileTabId,
   type PreviewTab,
 } from '@/lib/chat/writingPreviewTabs';
@@ -42,6 +46,11 @@ type RightPanelContextValue = {
   closePreviewTab: (id: string) => void;
   openWritingFile: (id: string, label?: string) => void;
   openKnowledgeFile: (id: string, label?: string) => void;
+  studioItems: StudioItem[];
+  studioItemsError: string | null;
+  refreshStudioItems: () => Promise<void>;
+  studioAvailable: boolean;
+  openStudioTab: (opts: { reason: 'bootstrap' | 'user' }) => void;
 };
 
 const RightPanelContext = createContext<RightPanelContextValue>({
@@ -57,6 +66,11 @@ const RightPanelContext = createContext<RightPanelContextValue>({
   closePreviewTab: () => {},
   openWritingFile: () => {},
   openKnowledgeFile: () => {},
+  studioItems: [],
+  studioItemsError: null,
+  refreshStudioItems: async () => {},
+  studioAvailable: false,
+  openStudioTab: () => {},
 });
 
 export function useRightPanel() {
@@ -72,7 +86,7 @@ function persistOpen(open: boolean) {
 }
 
 export function RightPanelProvider({ children }: { children: ReactNode }) {
-  const { focusMode } = useChat();
+  const { focusMode, chatId } = useChat();
   const enabled = usesRightPanel(focusMode);
   const [open, setOpenState] = useState(true);
   const [activeHtmlPageId, setActiveHtmlPageId] = useState<string | null>(null);
@@ -80,8 +94,14 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
   const [activePreviewTabId, setActivePreviewTabId] = useState<string | null>(
     null,
   );
+  const [studioItems, setStudioItems] = useState<StudioItem[]>([]);
+  const [studioItemsError, setStudioItemsError] = useState<string | null>(null);
+  const [studioAvailable, setStudioAvailable] = useState(false);
+  const [studioPollNonce, setStudioPollNonce] = useState(0);
   const previewTabsRef = useRef(previewTabs);
   const activePreviewTabIdRef = useRef(activePreviewTabId);
+  const studioBootstrappedChatIds = useRef(new Set<string>());
+  const studioDismissedChatIds = useRef(new Set<string>());
   previewTabsRef.current = previewTabs;
   activePreviewTabIdRef.current = activePreviewTabId;
 
@@ -191,6 +211,9 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const closePreviewTab = useCallback((id: string) => {
+    if (id === studioTabId() && chatId) {
+      studioDismissedChatIds.current.add(chatId);
+    }
     const prev = previewTabsRef.current;
     const next = removePreviewTab(prev, id);
     const activeId = activeTabAfterClose(
@@ -208,7 +231,144 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
       setOpenState(false);
       persistOpen(false);
     }
-  }, []);
+  }, [chatId]);
+
+  const openStudioTab = useCallback(
+    (opts: { reason: 'bootstrap' | 'user' }) => {
+      const id = studioTabId();
+      if (opts.reason === 'bootstrap' && chatId && studioBootstrappedChatIds.current.has(chatId)) {
+        return;
+      }
+      const tab: PreviewTab = {
+        id,
+        kind: 'studio',
+        label: 'Studio',
+        source: 'studio',
+      };
+      const next = openPreviewTab(previewTabsRef.current, tab);
+      previewTabsRef.current = next;
+      setPreviewTabs(next);
+      const shouldSelect =
+        opts.reason === 'user' || !activePreviewTabIdRef.current;
+      if (shouldSelect) {
+        activePreviewTabIdRef.current = id;
+        setActivePreviewTabId(id);
+      }
+      if (opts.reason === 'bootstrap' && chatId) {
+        studioBootstrappedChatIds.current.add(chatId);
+      }
+      if (opts.reason === 'user') {
+        showPanel();
+        return;
+      }
+      let persistedClosed = false;
+      try {
+        persistedClosed =
+          window.localStorage.getItem(RIGHT_PANEL_OPEN_STORAGE_KEY) === '0';
+      } catch {
+        persistedClosed = false;
+      }
+      const dismissed = Boolean(chatId && studioDismissedChatIds.current.has(chatId));
+      if (persistedClosed && dismissed) return;
+      if (!persistedClosed) showPanel();
+    },
+    [chatId, showPanel],
+  );
+
+  const loadStudioItems = useCallback(async (): Promise<StudioItem[]> => {
+    if (!chatId) {
+      setStudioItems([]);
+      return [];
+    }
+    try {
+      const res = await fetch(
+        `/itms/ai/api/studio/items?chatId=${encodeURIComponent(chatId)}`,
+        { headers: getAuthHeaders() },
+      );
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        setStudioItemsError(
+          (body && typeof body.message === 'string' && body.message) ||
+            'Could not load Studio items.',
+        );
+        return [];
+      }
+      const items = Array.isArray(body?.items) ? (body.items as StudioItem[]) : [];
+      setStudioItems(items);
+      setStudioItemsError(null);
+      return items;
+    } catch (error) {
+      setStudioItemsError(
+        error instanceof Error ? error.message : 'Could not load Studio items.',
+      );
+      return [];
+    }
+  }, [chatId]);
+
+  const refreshStudioItems = useCallback(async () => {
+    const items = await loadStudioItems();
+    if (
+      items.some((item) => item.status === 'queued' || item.status === 'running')
+    ) {
+      setStudioPollNonce((value) => value + 1);
+    }
+  }, [loadStudioItems]);
+
+  useEffect(() => {
+    if (!isKnowledgeFocusMode(focusMode) || !chatId) {
+      setStudioAvailable(false);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch('/itms/ai/api/studio/health', {
+          headers: getAuthHeaders(),
+        });
+        if (cancelled) return;
+        if (!res.ok) {
+          setStudioAvailable(false);
+          return;
+        }
+        setStudioAvailable(true);
+        openStudioTab({ reason: 'bootstrap' });
+      } catch {
+        if (!cancelled) setStudioAvailable(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [focusMode, chatId, openStudioTab]);
+
+  useEffect(() => {
+    if (!studioAvailable || !chatId || !isKnowledgeFocusMode(focusMode)) {
+      return;
+    }
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const started = Date.now();
+    const tick = async () => {
+      if (cancelled) return;
+      if (Date.now() - started > DEFAULT_STUDIO_JOB_TIMEOUT_MS) return;
+      const items = await loadStudioItems();
+      if (cancelled) return;
+      const busy = items.some(
+        (item) => item.status === 'queued' || item.status === 'running',
+      );
+      if (busy) timer = setTimeout(() => void tick(), 1500);
+    };
+    void tick();
+    const onFocus = () => {
+      void loadStudioItems();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [studioAvailable, chatId, focusMode, loadStudioItems, studioPollNonce]);
 
   const value = useMemo(
     () => ({
@@ -224,6 +384,11 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
       closePreviewTab,
       openWritingFile,
       openKnowledgeFile,
+      studioItems,
+      studioItemsError,
+      refreshStudioItems,
+      studioAvailable,
+      openStudioTab,
     }),
     [
       activeHtmlPageId,
@@ -238,6 +403,11 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
       selectPreviewTab,
       setOpen,
       toggle,
+      studioItems,
+      studioItemsError,
+      refreshStudioItems,
+      studioAvailable,
+      openStudioTab,
     ],
   );
 
