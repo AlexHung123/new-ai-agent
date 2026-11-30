@@ -156,7 +156,7 @@ export async function uploadFile(
   const form = new FormData();
   form.set(
     'file',
-    new File([input.original], input.originalName, {
+    new File([input.original as BlobPart], input.originalName, {
       type: input.originalType || 'application/octet-stream',
     }),
   );

@@ -254,7 +254,11 @@ export function buildToolEndSummary(
         return { summary: clip(details.error, MAX_SUMMARY_CHARS) };
       }
       const files = details && Array.isArray(details.files) ? details.files : undefined;
-      if (files && (files.length !== 1 || typeof details.dochub_path !== 'string')) {
+      if (
+        details &&
+        files &&
+        (files.length !== 1 || typeof details.dochub_path !== 'string')
+      ) {
         const n = files.length;
         if (n === 1) {
           const only = files[0] && typeof files[0] === 'object' ? (files[0] as Record<string, unknown>) : null;
