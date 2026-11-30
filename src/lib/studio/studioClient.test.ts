@@ -1,0 +1,124 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createStudioJob, getStudioItemContent } from './studioClient';
+import { StudioError } from './errors';
+import { stripStudioItem } from './stripItem';
+import type { StudioConfig } from './types';
+
+const config: StudioConfig = {
+  enabled: true,
+  baseUrl: 'http://192.168.1.56/studio',
+  timeoutMs: 60_000,
+  jobTimeoutMs: 900_000,
+};
+
+describe('createStudioJob', () => {
+  it('treats HTTP 202 as success and sets X-User-Id without Authorization', async () => {
+    const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe('http://192.168.1.56/studio/v1/studio/jobs');
+      const headers = new Headers(init?.headers);
+      expect(headers.get('X-User-Id')).toBe('1');
+      expect(headers.get('Authorization')).toBeNull();
+      return new Response(
+        JSON.stringify({
+          job: {
+            id: 'job_1',
+            type: 'infographic',
+            status: 'queued',
+            item_id: 'a1b2c3d4e5f6g7h8',
+            chat_id: 'c1',
+            created_at: '2026-11-30T00:00:00Z',
+          },
+        }),
+        { status: 202, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    const result = await createStudioJob(
+      '1',
+      {
+        type: 'infographic',
+        chatId: 'c1',
+        pins: [{ library: 'private', path: 'notes' }],
+      },
+      { fetch: fetchFn, config },
+    );
+    expect(result.job.id).toBe('job_1');
+  });
+
+  it('throws 503 without fetch when disabled', async () => {
+    const fetchFn = vi.fn();
+    await expect(
+      createStudioJob(
+        '1',
+        {
+          type: 'infographic',
+          chatId: 'c1',
+          pins: [{ library: 'private', path: 'notes' }],
+        },
+        { fetch: fetchFn, config: { ...config, enabled: false } },
+      ),
+    ).rejects.toMatchObject({ status: 503, message: 'Studio is unavailable.' });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('surfaces 409 StudioError code from JSON', async () => {
+    const fetchFn = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          error: 'job_in_progress',
+          message: 'This Studio item is already generating.',
+        }),
+        { status: 409, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    try {
+      await createStudioJob(
+        '1',
+        {
+          type: 'infographic',
+          chatId: 'c1',
+          pins: [{ library: 'private', path: 'notes' }],
+        },
+        { fetch: fetchFn, config },
+      );
+      throw new Error('expected StudioError');
+    } catch (error) {
+      expect(error).toBeInstanceOf(StudioError);
+      expect(error).toMatchObject({
+        status: 409,
+        code: 'job_in_progress',
+        message: 'This Studio item is already generating.',
+      });
+    }
+  });
+});
+
+describe('getStudioItemContent', () => {
+  it('returns bytes and does not JSON-parse the body', async () => {
+    const html = '<html><body>ok</body></html>';
+    const fetchFn = vi.fn(async () => {
+      return new Response(html, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Content-Security-Policy': "default-src 'none'",
+        },
+      });
+    });
+    const result = await getStudioItemContent(
+      '1',
+      'item1',
+      {},
+      { fetch: fetchFn, config },
+    );
+    expect(new TextDecoder().decode(result.bytes)).toBe(html);
+    expect(result.contentType).toMatch(/text\/html/);
+  });
+});
+
+describe('stripStudioItem', () => {
+  it('omits dochub_file_id', () => {
+    expect(
+      stripStudioItem({ id: 'a', dochub_file_id: 'secret', title: 't' }),
+    ).toEqual({ id: 'a', title: 't' });
+  });
+});
