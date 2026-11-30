@@ -156,6 +156,14 @@ export function filterHiddenPublicHits<T>(results: T[]): T[] {
   });
 }
 
+/** Drop search hits whose path is under the reserved private studio root. */
+export function filterHiddenPrivateHits<T>(results: T[]): T[] {
+  return results.filter((hit) => {
+    const path = knowledgeHitRelPath(hit);
+    return !path || !isHiddenPrivateFolder(path);
+  });
+}
+
 /**
  * Old Agent Document chats stored a slot id (spr, sfc, …).
  * Only visible public folders become Knowledge pins.
@@ -197,7 +205,9 @@ export const KNOWLEDGE_PIN_CAP_REASON =
 function isUsablePin(
   pin: KnowledgePin | null | undefined,
 ): pin is KnowledgePin {
-  return Boolean(pin && pin.path);
+  if (!pin || !pin.path) return false;
+  if (isHiddenPrivateFolder(pin.path)) return false;
+  return true;
 }
 
 export function knowledgePinKey(pin: {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { search } from '@/lib/knowledge/dochubClient';
 import { jsonFromUnknownError, unauthorized, userIdFrom } from '@/lib/knowledge/http';
 import {
+  filterHiddenPrivateHits,
   filterHiddenPublicHits,
   isHiddenPublicFolder,
   parseKnowledgeLibrary,
@@ -16,7 +17,10 @@ export const dynamic = 'force-dynamic';
 
 function tagResults(result: Record<string, unknown>, library: KnowledgeLibraryName) {
   const raw = Array.isArray(result.results) ? result.results : [];
-  const visible = library === 'public' ? filterHiddenPublicHits(raw) : raw;
+  const visible =
+    library === 'public'
+      ? filterHiddenPublicHits(raw)
+      : filterHiddenPrivateHits(raw);
   const results = visible.map((item) =>
     item && typeof item === 'object'
       ? { ...(item as Record<string, unknown>), library }

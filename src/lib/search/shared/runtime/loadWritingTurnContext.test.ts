@@ -127,6 +127,43 @@ describe('loadWritingTurnContext', () => {
     expect(ctx.pinLibrary).toBe('private');
   });
 
+  it('omits the hidden private studio folder', async () => {
+    const privateTree: KnowledgeTreeNode = {
+      type: 'dir',
+      name: '',
+      path: '',
+      children: [
+        {
+          type: 'dir',
+          name: 'studio',
+          path: 'studio',
+          children: [],
+        },
+        {
+          type: 'dir',
+          name: 'notes',
+          path: 'notes',
+          children: [],
+        },
+      ],
+    };
+    const ctx = await loadWritingTurnContext({
+      userId: '1',
+      text: 'hello',
+      selectedFolder: 'notes',
+      loadTree: async (_userId, deps) => ({
+        user_id: '1',
+        tree:
+          deps?.library === 'private'
+            ? privateTree
+            : { type: 'dir', name: '', path: '', children: [] },
+      }),
+      loadStatus: async () => ({ ok: true }),
+    });
+    expect(ctx.tree?.children?.map((child) => child.name)).toEqual(['notes']);
+    expect(ctx.pin).toBe('notes');
+  });
+
   it('omits the hidden public sfc folder and still pins a private folder without @', async () => {
     const privateTree: KnowledgeTreeNode = {
       type: 'dir',

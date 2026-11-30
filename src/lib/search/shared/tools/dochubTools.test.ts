@@ -602,6 +602,67 @@ describe('createDochubTools', () => {
     expect(details.files.every((file) => file.truncated === false)).toBe(true);
   });
 
+  it('drops private studio search hits even when they sit under the pin', async () => {
+    const searchFn = vi.fn(async () => ({
+      user_id: '1',
+      mode: 'search',
+      query: 'plan',
+      results: [
+        { file: 'qmd://markdown/studio/x.md', snippet: 'hidden' },
+        { file: 'qmd://markdown/notes/a.md', snippet: 'ok' },
+      ],
+    }));
+    const tools = createDochubTools({ search: searchFn });
+    const search = tools.find((t) => t.name === 'search')!;
+    const result = await runWithWritingTurn(
+      {
+        userId: '1',
+        pin: 'studio',
+        pinLibrary: 'private',
+        mentionedDocuments: [],
+        tree,
+        scopes: [
+          {
+            path: 'studio',
+            library: 'private' as const,
+          },
+        ],
+      },
+      () => search.execute('id', { query: 'plan' }),
+    );
+    const details = result.details as { hits: Array<{ path: string }> };
+    expect(details.hits.map((hit) => hit.path)).toEqual([]);
+  });
+
+  it('keeps private sfc search hits', async () => {
+    const searchFn = vi.fn(async () => ({
+      user_id: '1',
+      mode: 'search',
+      query: 'plan',
+      results: [{ file: 'qmd://markdown/sfc/testing2/a.md', snippet: 'ok' }],
+    }));
+    const tools = createDochubTools({ search: searchFn });
+    const search = tools.find((t) => t.name === 'search')!;
+    const result = await runWithWritingTurn(
+      {
+        userId: '1',
+        pin: 'sfc/testing2',
+        pinLibrary: 'private',
+        mentionedDocuments: [],
+        tree,
+        scopes: [
+          {
+            path: 'sfc/testing2',
+            library: 'private' as const,
+          },
+        ],
+      },
+      () => search.execute('id', { query: 'plan' }),
+    );
+    const details = result.details as { hits: Array<{ path: string }> };
+    expect(details.hits.map((hit) => hit.path)).toEqual(['sfc/testing2/a.md']);
+  });
+
   it('drops ordinary search hits that sit outside the pin', async () => {
     const searchFn = vi.fn(async () => ({
       user_id: '1',

@@ -3,6 +3,7 @@ import { getDochubConfig } from '@/lib/knowledge/config';
 import { getTree } from '@/lib/knowledge/dochubClient';
 import { jsonFromUnknownError, unauthorized, userIdFrom } from '@/lib/knowledge/http';
 import {
+  isHiddenPrivateFolder,
   isHiddenPublicFolder,
   parseKnowledgeLibraryStrict,
   type KnowledgeLibrary,
@@ -38,6 +39,8 @@ function visibleTree(
   let tree = stampLibrary(raw || emptyTree(library), library);
   if (library === 'public') {
     tree = filterTree(tree, (node) => !isHiddenPublicFolder(node.path));
+  } else {
+    tree = filterTree(tree, (node) => !isHiddenPrivateFolder(node.path));
   }
   return tree;
 }

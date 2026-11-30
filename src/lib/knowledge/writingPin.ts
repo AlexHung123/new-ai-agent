@@ -1,4 +1,5 @@
 import {
+  isHiddenPrivateFolder,
   isHiddenPublicFolder,
   MAX_KNOWLEDGE_PINS,
   parseKnowledgePin,
@@ -136,6 +137,7 @@ function knowledgeNodeAt(
 ): KnowledgeTreeNode | null {
   if (!path || !isSafeRelativePath(path)) return null;
   if (library === 'public' && isHiddenPublicFolder(path)) return null;
+  if (isHiddenPrivateFolder(path)) return null;
   const tree = library === 'public' ? publicTree : privateTree;
   return tree ? nodeAtPath(tree, path) : null;
 }
@@ -202,7 +204,8 @@ export function resolveWritingKnowledgePin(input: {
   ].filter(
     (n) =>
       isUsableNodePath(n.path) &&
-      !(n.library === 'public' && isHiddenPublicFolder(n.path)),
+      !(n.library === 'public' && isHiddenPublicFolder(n.path)) &&
+      !isHiddenPrivateFolder(n.path),
   );
   const folders = nodes
     .filter((n) => n.type === 'dir')
@@ -285,6 +288,7 @@ export function resolveWritingKnowledgePin(input: {
   const addPin = (scope: WritingPinScope) => {
     if (!scope.path || pins.length >= MAX_KNOWLEDGE_PINS) return;
     if (scope.library === 'public' && isHiddenPublicFolder(scope.path)) return;
+    if (isHiddenPrivateFolder(scope.path)) return;
     const key = `${scope.library}:${scope.path}`;
     if (seenPins.has(key)) return;
     seenPins.add(key);

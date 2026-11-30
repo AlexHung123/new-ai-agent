@@ -14,7 +14,12 @@ import {
   semanticSearchFallbackReason,
   usesSemanticSearch,
 } from '@/lib/knowledge/dochubQuery';
-import { isHiddenPublicFolder, parseKnowledgePin } from '@/lib/knowledge/library';
+import {
+  isHiddenPrivateFolder,
+  isHiddenPublicFolder,
+  parseKnowledgePin,
+  pathHasStudioSegment,
+} from '@/lib/knowledge/library';
 import { fileCountInNode, listKnowledgeFiles, nodeAtPath } from '@/lib/knowledge/tree';
 import type { KnowledgeTreeNode } from '@/lib/knowledge/types';
 import { hitsFromSearchResults, mergeSearchHits } from '@/lib/knowledge/search';
@@ -258,6 +263,9 @@ function filterHitsForPin(
   target: WritingKnowledgeScope,
 ): ReturnType<typeof hitsFromSearchResults> {
   return hits.filter((hit) => {
+    if (pathHasStudioSegment(hit.path)) {
+      return false;
+    }
     if (target.library === 'public' && isHiddenPublicFolder(hit.path)) {
       return false;
     }
@@ -326,7 +334,9 @@ function expandFiles(
 ): string[] {
   const scopes = writingTurnScopes(ctx).filter(
     (scope) =>
-      !(scope.library === 'public' && isHiddenPublicFolder(scope.path)),
+      !(scope.library === 'public' && isHiddenPublicFolder(scope.path)) &&
+      !isHiddenPrivateFolder(scope.path) &&
+      !pathHasStudioSegment(scope.path),
   );
   const out: string[] = [];
   const seen = new Set<string>();
@@ -653,7 +663,9 @@ export function createDochubTools(deps?: DochubToolDeps): AgentTool[] {
         const loadMulti = deps?.multiGetDocuments ?? multiGetDocuments;
         const scopes = writingTurnScopes(ctx).filter(
           (scope) =>
-            !(scope.library === 'public' && isHiddenPublicFolder(scope.path)),
+            !(scope.library === 'public' && isHiddenPublicFolder(scope.path)) &&
+            !isHiddenPrivateFolder(scope.path) &&
+            !pathHasStudioSegment(scope.path),
         );
         for (const glob of globs) {
           const { path: requested, library } = stripLibraryPrefix(glob);
@@ -682,8 +694,9 @@ export function createDochubTools(deps?: DochubToolDeps): AgentTool[] {
               for (const doc of payload.documents || []) {
                 const docPath = doc.path || '';
                 if (
-                  scope.library === 'public' &&
-                  isHiddenPublicFolder(docPath)
+                  pathHasStudioSegment(docPath) ||
+                  (scope.library === 'public' &&
+                    isHiddenPublicFolder(docPath))
                 ) {
                   continue;
                 }
@@ -826,7 +839,11 @@ export function createDochubTools(deps?: DochubToolDeps): AgentTool[] {
           ? stripLibraryPrefix(rawPath).path
           : undefined;
         for (const scope of scopes) {
-          if (scope.library === 'public' && isHiddenPublicFolder(scope.path)) {
+          if (
+            (scope.library === 'public' && isHiddenPublicFolder(scope.path)) ||
+            isHiddenPrivateFolder(scope.path) ||
+            pathHasStudioSegment(scope.path)
+          ) {
             continue;
           }
           const tree = treeForLibrary(ctx, scope.library);

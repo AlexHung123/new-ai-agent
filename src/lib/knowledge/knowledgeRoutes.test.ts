@@ -169,6 +169,36 @@ describe('knowledge routes', () => {
     expect(names).not.toContain('sfc');
   });
 
+  it('GET tree hides the reserved private studio folder', async () => {
+    getTree.mockImplementation(async (_userId: string, deps?: { library?: string }) => {
+      if (deps?.library === 'private') {
+        return {
+          user_id: '1',
+          tree: {
+            type: 'dir',
+            name: '',
+            path: '',
+            children: [
+              { type: 'dir', name: 'notes', path: 'notes', children: [] },
+              { type: 'dir', name: 'studio', path: 'studio', children: [] },
+            ],
+          },
+        };
+      }
+      return {
+        user_id: '1',
+        tree: { type: 'dir', name: '', path: '', children: [] },
+      };
+    });
+    const res = await GET_TREE(
+      req('http://localhost/itms/ai/api/knowledge/tree', { userId: '1' }),
+    );
+    const body = await res.json();
+    const names = (body.private.tree.children || []).map((n: { name: string }) => n.name);
+    expect(names).toEqual(['notes']);
+    expect(names).not.toContain('studio');
+  });
+
   it('GET tree?library=private fetches only the private library', async () => {
     canWritePublicLibrary.mockReturnValue(true);
     getTree.mockImplementation(async (_userId: string, deps?: { library?: string }) => {
@@ -607,6 +637,30 @@ describe('knowledge routes', () => {
     expect(body.results[0].library).toBe('public');
   });
 
+  it('POST search drops hidden private studio hits', async () => {
+    search.mockResolvedValue({
+      user_id: '1',
+      mode: 'search',
+      query: 'q',
+      results: [
+        { path: 'notes/a.md', text: 'ok' },
+        { path: 'studio/x.md', text: 'hidden' },
+      ],
+    });
+    const res = await POST_SEARCH(
+      req('http://localhost/itms/ai/api/knowledge/search', {
+        method: 'POST',
+        userId: '1',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ query: 'q' }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.results).toHaveLength(1);
+    expect(body.results[0].path).toBe('notes/a.md');
+  });
+
   it('POST search drops hidden public sfc hits', async () => {
     search.mockResolvedValue({
       user_id: '1',
@@ -694,6 +748,14 @@ describe('knowledge routes', () => {
       'utf8',
     );
     expect(src).not.toMatch(/export async function GET/);
+  });
+
+  it('hides reserved private studio folders in the tree route', () => {
+    const src = readFileSync(
+      path.join(__dirname, '../../app/api/knowledge/tree/route.ts'),
+      'utf8',
+    );
+    expect(src).toMatch(/isHiddenPrivateFolder/);
   });
 });
 

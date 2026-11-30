@@ -1,5 +1,8 @@
 import { getStatus, getTree } from '@/lib/knowledge/dochubClient';
-import { isHiddenPublicFolder } from '@/lib/knowledge/library';
+import {
+  isHiddenPrivateFolder,
+  isHiddenPublicFolder,
+} from '@/lib/knowledge/library';
 import type { KnowledgeTreeNode } from '@/lib/knowledge/types';
 import { filterTree } from '@/lib/knowledge/tree';
 import { resolveWritingKnowledgePin } from '@/lib/knowledge/writingPin';
@@ -39,7 +42,9 @@ export async function loadWritingTurnContext(opts: {
   };
 
   const [priv, pub] = await Promise.all([loadOne('private'), loadOne('public')]);
-  privateTree = priv;
+  privateTree = priv
+    ? filterTree(priv, (node) => !isHiddenPrivateFolder(node.path || ''))
+    : null;
   publicTree = pub
     ? filterTree(pub, (node) => !isHiddenPublicFolder(node.path || ''))
     : null;
@@ -61,6 +66,7 @@ export async function loadWritingTurnContext(opts: {
   const scopes: WritingTurnContext['scopes'] = [];
   for (const scope of pin.pins) {
     if (scope.library === 'public' && isHiddenPublicFolder(scope.path)) continue;
+    if (isHiddenPrivateFolder(scope.path)) continue;
     scopes.push({
       path: scope.path,
       library: scope.library,

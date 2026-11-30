@@ -28,6 +28,14 @@ describe('knowledge library pins', () => {
     expect(pathHasStudioSegment('notes/studio/x')).toBe(true);
   });
 
+  it('drops persisted private:studio pins', () => {
+    expect(parseKnowledgePins('private:studio')).toEqual([]);
+    expect(parseKnowledgePins('private:studio/a1b2')).toEqual([]);
+    expect(parseKnowledgePins('private:notes')).toEqual([
+      { library: 'private', path: 'notes' },
+    ]);
+  });
+
   it('parses visibility and defaults to private', () => {
     expect(parseKnowledgeLibrary('public')).toBe('public');
     expect(parseKnowledgeLibrary('shared')).toBe('public');

@@ -417,6 +417,35 @@ describe('resolveWritingKnowledgePin', () => {
     expect(result.pins).toEqual([]);
   });
 
+  it('does not pin hidden private studio from a legacy documentId', () => {
+    const treeWithStudio: KnowledgeTreeNode = {
+      type: 'dir',
+      name: '',
+      path: '',
+      children: [
+        {
+          type: 'dir',
+          name: 'studio',
+          path: 'studio',
+          children: [],
+        },
+        {
+          type: 'dir',
+          name: 'notes',
+          path: 'notes',
+          children: [],
+        },
+      ],
+    };
+    const hidden = resolveWritingKnowledgePin({
+      text: 'hello',
+      tree: treeWithStudio,
+      documentId: 'private:studio',
+    });
+    expect(hidden.pins).toEqual([]);
+    expect(hidden.pin).toBeNull();
+  });
+
   it('does not pin hidden sfc from a legacy documentId', () => {
     const hidden = resolveWritingKnowledgePin({
       text: 'hello',
