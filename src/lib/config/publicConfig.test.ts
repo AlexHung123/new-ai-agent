@@ -49,6 +49,17 @@ describe('publicConfigValues', () => {
     expect(published).not.toHaveProperty('knowledge');
     expect(input.knowledge.publicCurators).toEqual(['1', '42']);
   });
+
+  it('omits studio without mutating the input', () => {
+    const input = {
+      version: 1,
+      studio: { baseUrl: 'http://192.168.1.56/studio', enabled: true },
+      preferences: { theme: 'dark' },
+    };
+    const published = publicConfigValues(input);
+    expect(published).not.toHaveProperty('studio');
+    expect(input.studio.enabled).toBe(true);
+  });
 });
 
 describe('isForbiddenConfigKey', () => {
@@ -72,5 +83,11 @@ describe('isForbiddenConfigKey', () => {
   it('blocks knowledge and nested paths', () => {
     expect(isForbiddenConfigKey('knowledge')).toBe(true);
     expect(isForbiddenConfigKey('knowledge.publicCurators')).toBe(true);
+  });
+
+  it('blocks studio and nested paths', () => {
+    expect(isForbiddenConfigKey('studio')).toBe(true);
+    expect(isForbiddenConfigKey('studio.baseUrl')).toBe(true);
+    expect(isForbiddenConfigKey('studio.enabled')).toBe(true);
   });
 });

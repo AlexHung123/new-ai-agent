@@ -3,6 +3,7 @@ const SECRET_CONFIG_KEYS = [
   'bypassPermissionCheck',
   'dochub',
   'knowledge',
+  'studio',
 ] as const;
 
 export function publicConfigValues<T extends Record<string, unknown>>(

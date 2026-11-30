@@ -1,0 +1,57 @@
+export const STUDIO_TYPES = [
+  'infographic',
+  'mind_map',
+  'quiz',
+  'slides',
+  'audio_overview',
+  'video_overview',
+  'report',
+  'flashcards',
+] as const;
+export type StudioType = (typeof STUDIO_TYPES)[number];
+export const STUDIO_PHASE1_TYPES = ['infographic'] as const;
+
+export type StudioPin = { library: 'private' | 'public'; path: string };
+
+export type StudioJobStatus = 'queued' | 'running' | 'succeeded' | 'failed';
+
+export type StudioJob = {
+  id: string;
+  type: StudioType;
+  status: StudioJobStatus;
+  item_id: string;
+  chat_id: string;
+  created_at: string;
+  stage?: string | null;
+  started_at?: string | null;
+  finished_at?: string | null;
+  last_error?: string | null;
+  files_packed?: number | null;
+  files_total?: number | null;
+};
+
+export type StudioItem = {
+  id: string;
+  type: StudioType;
+  title: string;
+  status: StudioJobStatus;
+  stage?: string | null;
+  job_id?: string | null;
+  chat_id: string;
+  source_count: number;
+  files_packed?: number | null;
+  files_total?: number | null;
+  pins: StudioPin[];
+  content_type?: string | null;
+  relative_path?: string | null;
+  created_at: string;
+  updated_at: string;
+  last_error?: string | null;
+};
+
+export type StudioConfig = {
+  enabled: boolean;
+  baseUrl: string;
+  timeoutMs: number;
+  jobTimeoutMs: number;
+};
