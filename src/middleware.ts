@@ -14,6 +14,7 @@ const PROTECTED_ROUTES = [
   '/api/html-pages',
   '/api/wcms-content',
   '/api/knowledge',
+  '/api/studio',
 ];
 
 export async function middleware(request: NextRequest) {
@@ -84,5 +85,6 @@ export const config = {
     '/api/html-pages/:path*',
     '/api/wcms-content/:path*',
     '/api/knowledge/:path*',
+    '/api/studio/:path*',
   ],
 };
