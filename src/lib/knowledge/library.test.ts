@@ -3,12 +3,14 @@ import {
   filterHiddenPublicHits,
   formatKnowledgePin,
   formatKnowledgePins,
+  isHiddenPrivateFolder,
   isHiddenPublicFolder,
   knowledgeFolderFromLegacyDocumentId,
   knowledgeMentionMatches,
   knowledgeMentionToken,
   KNOWLEDGE_PIN_CAP_REASON,
   MAX_KNOWLEDGE_PINS,
+  pathHasStudioSegment,
   parseKnowledgeLibrary,
   parseKnowledgeLibraryStrict,
   parseKnowledgePin,
@@ -19,6 +21,13 @@ import {
 } from './library';
 
 describe('knowledge library pins', () => {
+  it('treats private studio as a hidden private folder', () => {
+    expect(isHiddenPrivateFolder('studio')).toBe(true);
+    expect(isHiddenPrivateFolder('studio/a1b2')).toBe(true);
+    expect(isHiddenPrivateFolder('notes')).toBe(false);
+    expect(pathHasStudioSegment('notes/studio/x')).toBe(true);
+  });
+
   it('parses visibility and defaults to private', () => {
     expect(parseKnowledgeLibrary('public')).toBe('public');
     expect(parseKnowledgeLibrary('shared')).toBe('public');

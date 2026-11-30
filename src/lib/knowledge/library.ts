@@ -15,6 +15,25 @@ export type KnowledgePin = {
 /** Public folders omitted from Knowledge FILES / @ pickers (still seeded). */
 export const HIDDEN_PUBLIC_FOLDERS = new Set(['sfc']);
 
+/** Private root reserved for Studio artifacts (hide + write-guard). */
+export const HIDDEN_PRIVATE_FOLDERS = new Set(['studio']);
+
+export function isHiddenPrivateFolder(path: string): boolean {
+  const head = path.split('/').filter(Boolean)[0] || '';
+  return HIDDEN_PRIVATE_FOLDERS.has(head);
+}
+
+export function pathHasStudioSegment(path: string): boolean {
+  return path.split('/').filter(Boolean).includes('studio');
+}
+
+export function pathHasPublicSfcSegment(path: string): boolean {
+  return path
+    .split('/')
+    .filter(Boolean)
+    .some((segment) => HIDDEN_PUBLIC_FOLDERS.has(segment));
+}
+
 export function isKnowledgeLibrary(value: unknown): value is KnowledgeLibrary {
   return value === 'private' || value === 'public';
 }
