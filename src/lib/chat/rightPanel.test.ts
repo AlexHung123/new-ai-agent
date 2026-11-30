@@ -157,7 +157,7 @@ describe('right panel layout contract', () => {
     expect(context).toMatch(
       /import \{ useChat \} from '@\/lib\/hooks\/useChat'/,
     );
-    expect(context).toMatch(/const \{ focusMode \} = useChat\(\)/);
+    expect(context).toMatch(/const \{ focusMode, chatId \} = useChat\(\)/);
     expect(layout).toMatch(/ChatProvider/);
     expect(layout).toMatch(/RightPanelProvider/);
     const chatOpen = layout.indexOf('<ChatProvider>');

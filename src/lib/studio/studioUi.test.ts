@@ -22,6 +22,7 @@ describe('studio UI contracts', () => {
     expect(ctx).toMatch(/\/api\/studio\/items/);
     expect(ctx).toMatch(/studioBootstrappedChatIds/);
     expect(ctx).toMatch(/studioDismissedChatIds/);
+    expect(ctx).not.toMatch(/from '@\/lib\/studio\/config'/);
   });
 
   it('ignores studio item fetches after the chat switches', () => {

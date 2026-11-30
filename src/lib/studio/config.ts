@@ -1,10 +1,17 @@
 import configManager from '@/lib/config';
-import type { StudioConfig } from './types';
+import {
+  DEFAULT_STUDIO_BASE_URL,
+  DEFAULT_STUDIO_JOB_TIMEOUT_MS,
+  DEFAULT_STUDIO_TIMEOUT_MS,
+  type StudioConfig,
+} from './types';
 
-export const DEFAULT_STUDIO_BASE_URL = 'http://192.168.1.56/studio';
-export const DEFAULT_STUDIO_TIMEOUT_MS = 60_000;
-export const DEFAULT_STUDIO_JOB_TIMEOUT_MS = 900_000;
-export const STUDIO_UNAVAILABLE_MESSAGE = 'Studio is unavailable.';
+export {
+  DEFAULT_STUDIO_BASE_URL,
+  DEFAULT_STUDIO_JOB_TIMEOUT_MS,
+  DEFAULT_STUDIO_TIMEOUT_MS,
+  STUDIO_UNAVAILABLE_MESSAGE,
+} from './types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);

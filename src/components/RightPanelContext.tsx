@@ -18,8 +18,10 @@ import {
 } from '@/lib/chat/rightPanel';
 import { isKnowledgeFocusMode } from '@/lib/agents';
 import { useChat } from '@/lib/hooks/useChat';
-import { DEFAULT_STUDIO_JOB_TIMEOUT_MS } from '@/lib/studio/config';
-import type { StudioItem } from '@/lib/studio/types';
+import {
+  DEFAULT_STUDIO_JOB_TIMEOUT_MS,
+  type StudioItem,
+} from '@/lib/studio/types';
 import { getAuthHeaders } from '@/lib/utils/auth';
 import {
   activeTabAfterClose,

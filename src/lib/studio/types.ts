@@ -1,3 +1,8 @@
+export const DEFAULT_STUDIO_BASE_URL = 'http://192.168.1.56/studio';
+export const DEFAULT_STUDIO_TIMEOUT_MS = 60_000;
+export const DEFAULT_STUDIO_JOB_TIMEOUT_MS = 900_000;
+export const STUDIO_UNAVAILABLE_MESSAGE = 'Studio is unavailable.';
+
 export const STUDIO_TYPES = [
   'infographic',
   'mind_map',
