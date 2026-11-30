@@ -28,6 +28,24 @@ export type CreateStudioJobBody = {
 const MAX_TITLE_CHARS = 200;
 const MAX_INSTRUCTION_BYTES = 4096;
 
+export async function loadStudioChat(
+  userId: string,
+  chatId: string,
+): Promise<StudioChatRow> {
+  const row = await db.query.chats.findFirst({
+    where: eq(chats.id, chatId),
+  });
+  if (!row || row.userId !== userId) {
+    throw new StudioError(404, 'Chat not found.', 'not_found');
+  }
+  return {
+    id: row.id,
+    userId: row.userId,
+    focusMode: row.focusMode,
+    knowledgeFolder: row.knowledgeFolder ?? null,
+  };
+}
+
 async function defaultLoadChat(chatId: string): Promise<StudioChatRow | null> {
   const row = await db.query.chats.findFirst({
     where: eq(chats.id, chatId),

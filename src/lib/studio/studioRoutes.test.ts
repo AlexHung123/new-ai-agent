@@ -1,20 +1,39 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getStudioHealth, isStudioEnabled, createStudioJobForUser, createStudioJob } =
-  vi.hoisted(() => ({
-    getStudioHealth: vi.fn(),
-    isStudioEnabled: vi.fn(() => false),
-    createStudioJobForUser: vi.fn(),
-    createStudioJob: vi.fn(),
-  }));
+const {
+  getStudioHealth,
+  isStudioEnabled,
+  createStudioJobForUser,
+  createStudioJob,
+  loadStudioChat,
+  listStudioItems,
+  getStudioItem,
+  deleteStudioItem,
+  getStudioItemContent,
+} = vi.hoisted(() => ({
+  getStudioHealth: vi.fn(),
+  isStudioEnabled: vi.fn(() => false),
+  createStudioJobForUser: vi.fn(),
+  createStudioJob: vi.fn(),
+  loadStudioChat: vi.fn(),
+  listStudioItems: vi.fn(),
+  getStudioItem: vi.fn(),
+  deleteStudioItem: vi.fn(),
+  getStudioItemContent: vi.fn(),
+}));
 
 vi.mock('./studioClient', () => ({
   getStudioHealth,
   createStudioJob,
+  listStudioItems,
+  getStudioItem,
+  deleteStudioItem,
+  getStudioItemContent,
 }));
 
 vi.mock('./createStudioJobForUser', () => ({
   createStudioJobForUser,
+  loadStudioChat,
 }));
 
 vi.mock('./config', async () => {
@@ -28,6 +47,9 @@ vi.mock('./config', async () => {
 
 import { GET as GET_HEALTH } from '@/app/api/studio/health/route';
 import { POST as POST_JOBS } from '@/app/api/studio/jobs/route';
+import { GET as GET_ITEMS } from '@/app/api/studio/items/route';
+import { GET as GET_ITEM, DELETE as DELETE_ITEM } from '@/app/api/studio/items/[id]/route';
+import { GET as GET_CONTENT } from '@/app/api/studio/items/[id]/content/route';
 
 beforeEach(() => {
   getStudioHealth.mockReset();
@@ -35,6 +57,11 @@ beforeEach(() => {
   isStudioEnabled.mockReturnValue(false);
   createStudioJobForUser.mockReset();
   createStudioJob.mockReset();
+  loadStudioChat.mockReset();
+  listStudioItems.mockReset();
+  getStudioItem.mockReset();
+  deleteStudioItem.mockReset();
+  getStudioItemContent.mockReset();
 });
 
 function req(
@@ -114,5 +141,78 @@ describe('studio jobs route', () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ error: 'unsupported_type' });
     expect(createStudioJob).not.toHaveBeenCalled();
+  });
+});
+
+describe('studio items routes', () => {
+  it('GET items 400 without chatId', async () => {
+    const res = await GET_ITEMS(
+      req('http://localhost/itms/ai/api/studio/items', { userId: '1' }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ message: 'chatId is required.' });
+    expect(listStudioItems).not.toHaveBeenCalled();
+  });
+
+  it('GET items 404 when chat is missing', async () => {
+    const { StudioError } = await import('./errors');
+    loadStudioChat.mockRejectedValue(
+      new StudioError(404, 'Chat not found.', 'not_found'),
+    );
+    const res = await GET_ITEMS(
+      req('http://localhost/itms/ai/api/studio/items?chatId=missing', {
+        userId: '1',
+      }),
+    );
+    expect(res.status).toBe(404);
+    expect(listStudioItems).not.toHaveBeenCalled();
+  });
+
+  it('GET items strips dochub_file_id even if upstream returns it', async () => {
+    loadStudioChat.mockResolvedValue({
+      id: 'c1',
+      userId: '1',
+      focusMode: 'agentKnowledge',
+      knowledgeFolder: 'private:notes',
+    });
+    listStudioItems.mockResolvedValue({
+      items: [
+        {
+          id: 'a',
+          title: 't',
+          dochub_file_id: 'secret',
+          chat_id: 'c1',
+        },
+      ],
+    });
+    const res = await GET_ITEMS(
+      req('http://localhost/itms/ai/api/studio/items?chatId=c1', { userId: '1' }),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.items[0].id).toBe('a');
+    expect(body.items[0]).not.toHaveProperty('dochub_file_id');
+  });
+
+  it('GET content returns html bytes', async () => {
+    getStudioItemContent.mockResolvedValue({
+      bytes: new TextEncoder().encode('hello'),
+      contentType: 'text/html; charset=utf-8',
+      headers: new Headers({
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': "default-src 'none'",
+      }),
+    });
+    const res = await GET_CONTENT(
+      req('http://localhost/itms/ai/api/studio/items/item1/content', {
+        userId: '1',
+      }),
+      { params: Promise.resolve({ id: 'item1' }) },
+    );
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('hello');
+    expect(getStudioItemContent).toHaveBeenCalledWith('1', 'item1', {
+      download: false,
+    });
   });
 });
