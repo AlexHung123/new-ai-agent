@@ -1,0 +1,137 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { isStudioEnabled } = vi.hoisted(() => ({
+  isStudioEnabled: vi.fn(() => true),
+}));
+
+vi.mock('./config', async () => {
+  const actual = await vi.importActual<typeof import('./config')>('./config');
+  return { ...actual, isStudioEnabled };
+});
+
+import { createStudioJobForUser } from './createStudioJobForUser';
+import type { StudioChatRow } from './createStudioJobForUser';
+import type { StudioJob } from './types';
+
+const job: StudioJob = {
+  id: 'job_1',
+  type: 'infographic',
+  status: 'queued',
+  item_id: 'a1b2c3d4e5f6g7h8',
+  chat_id: 'c1',
+  created_at: '2026-11-30T00:00:00Z',
+};
+
+const chat: StudioChatRow = {
+  id: 'c1',
+  userId: '1',
+  focusMode: 'agentKnowledge',
+  knowledgeFolder: 'private:notes',
+};
+
+beforeEach(() => {
+  isStudioEnabled.mockReturnValue(true);
+});
+
+describe('createStudioJobForUser', () => {
+  it('throws 404 when chat is missing', async () => {
+    const createJob = vi.fn();
+    await expect(
+      createStudioJobForUser({
+        userId: '1',
+        chatId: 'missing',
+        body: { type: 'infographic' },
+        loadChat: async () => null,
+        createJob,
+      }),
+    ).rejects.toMatchObject({ status: 404, code: 'not_found' });
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it('throws 404 when chat belongs to another user', async () => {
+    const createJob = vi.fn();
+    await expect(
+      createStudioJobForUser({
+        userId: '1',
+        chatId: 'c1',
+        body: { type: 'infographic' },
+        loadChat: async () => ({ ...chat, userId: '2' }),
+        createJob,
+      }),
+    ).rejects.toMatchObject({ status: 404, code: 'not_found' });
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it('rejects non-knowledge focusMode', async () => {
+    const createJob = vi.fn();
+    await expect(
+      createStudioJobForUser({
+        userId: '1',
+        chatId: 'c1',
+        body: { type: 'infographic' },
+        loadChat: async () => ({ ...chat, focusMode: 'agentHtml' }),
+        createJob,
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'bad_request',
+      message: 'Studio is only available on Agent Knowledge chats.',
+    });
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it('rejects empty pins', async () => {
+    const createJob = vi.fn();
+    await expect(
+      createStudioJobForUser({
+        userId: '1',
+        chatId: 'c1',
+        body: { type: 'infographic' },
+        loadChat: async () => ({ ...chat, knowledgeFolder: null }),
+        createJob,
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: 'Pin a Knowledge folder first.',
+    });
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it('rejects quiz as unsupported_type', async () => {
+    const createJob = vi.fn();
+    await expect(
+      createStudioJobForUser({
+        userId: '1',
+        chatId: 'c1',
+        body: { type: 'quiz' },
+        loadChat: async () => chat,
+        createJob,
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'unsupported_type',
+      message: 'Studio type is not available.',
+    });
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it('uses chat knowledgeFolder pins on the happy path', async () => {
+    const createJob = vi.fn(async () => ({ job }));
+    const result = await createStudioJobForUser({
+      userId: '1',
+      chatId: 'c1',
+      body: { type: 'infographic' },
+      loadChat: async () => chat,
+      createJob,
+    });
+    expect(result.job.id).toBe('job_1');
+    expect(createJob).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({
+        type: 'infographic',
+        chatId: 'c1',
+        pins: [{ library: 'private', path: 'notes' }],
+      }),
+    );
+  });
+});
