@@ -1,4 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { isStudioEnabled } = vi.hoisted(() => ({
+  isStudioEnabled: vi.fn(() => false),
+}));
+
+vi.mock('@/lib/studio/config', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/studio/config')>(
+    '@/lib/studio/config',
+  );
+  return { ...actual, isStudioEnabled };
+});
+
 import {
   buildWritingUserPrompt,
   writingToolsForTurn,
@@ -20,6 +32,23 @@ const ctx: WritingTurnContext = {
 };
 
 const KNOWLEDGE_TOOLS = ['search', 'read', 'list'];
+const STUDIO_TOOLS = ['create_studio_artifact'];
+
+const publicPinCtx: WritingTurnContext = {
+  ...ctx,
+  pinLibrary: 'public',
+  mentionedDocuments: [],
+  scopes: [
+    {
+      path: 'spr',
+      library: 'public',
+    },
+  ],
+};
+
+beforeEach(() => {
+  isStudioEnabled.mockReturnValue(false);
+});
 
 describe('writingToolsForTurn', () => {
   it('binds no knowledge tools without a turn context', () => {
@@ -27,19 +56,19 @@ describe('writingToolsForTurn', () => {
   });
 
   it('exposes search, read, and list for a structured folder', () => {
-    expect(
-      writingToolsForTurn({
-        ...ctx,
-        pinLibrary: 'public',
-        mentionedDocuments: [],
-        scopes: [
-          {
-            path: 'spr',
-            library: 'public',
-          },
-        ],
-      }),
-    ).toEqual(KNOWLEDGE_TOOLS);
+    expect(writingToolsForTurn(publicPinCtx)).toEqual(KNOWLEDGE_TOOLS);
+  });
+
+  it('appends create_studio_artifact when Studio is enabled', () => {
+    isStudioEnabled.mockReturnValue(true);
+    expect(writingToolsForTurn(publicPinCtx)).toEqual([
+      ...KNOWLEDGE_TOOLS,
+      ...STUDIO_TOOLS,
+    ]);
+  });
+
+  it('does not append studio tool when Studio is disabled', () => {
+    expect(writingToolsForTurn(publicPinCtx)).toEqual(KNOWLEDGE_TOOLS);
   });
 });
 

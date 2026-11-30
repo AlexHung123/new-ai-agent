@@ -307,6 +307,7 @@ export const POST = async (req: Request) => {
     } else if (isKnowledgeFocusMode(body.focusMode)) {
       const writingTurn = await loadWritingTurnContext({
         userId,
+        chatId: body.message.chatId,
         text: body.message.content,
         selectedFolder: body.knowledgeFolder,
         documentId: body.documentId,

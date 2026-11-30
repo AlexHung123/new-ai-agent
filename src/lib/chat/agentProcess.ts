@@ -29,6 +29,7 @@ const TOOL_LABELS: Record<string, string> = {
   guide_search: 'Search guide',
   html_get: 'Read HTML',
   html_set: 'Update HTML',
+  create_studio_artifact: 'Create Studio artifact',
 };
 
 export function friendlyToolName(name: string): string {

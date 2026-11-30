@@ -55,7 +55,8 @@ describe('HTML explainer feature removed', () => {
     expect(ctx).toMatch(
       /tools: \['search', 'read', 'list'\]/,
     );
-    expect(ctx).toMatch(/SHARED_AGENT_CONTEXT_REV = 20/);
+    expect(ctx).toMatch(/SHARED_AGENT_CONTEXT_REV = 21/);
+    expect(ctx).toMatch(/createStudioArtifactTool/);
     expect(ctx).toMatch(/'html-agent-template'/);
     expect(ctx).toMatch(/tools: \['html_get', 'html_set'\]/);
   });

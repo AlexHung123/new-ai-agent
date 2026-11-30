@@ -20,6 +20,7 @@ export type WritingKnowledgeScope = {
 
 export type WritingTurnContext = {
   userId: string;
+  chatId?: string;
   pin: string | null;
   pinLibrary?: 'private' | 'public';
   scopes?: WritingKnowledgeScope[];

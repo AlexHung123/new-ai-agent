@@ -21,6 +21,7 @@ import {
   createHtmlGetTool,
   createHtmlSetTool,
 } from '../tools/htmlDocumentTool';
+import { createStudioArtifactTool } from '../tools/studioArtifactTool';
 import { HTML_AGENT_SYSTEM_PROMPT } from '../prompts/htmlAgentSystemPrompt';
 import {
   createPiAgentSessionManager,
@@ -38,6 +39,7 @@ function initSharedAgentDependencies() {
   const surveySearchTools = createSurveySearchTools();
   const htmlGetTool = createHtmlGetTool();
   const htmlSetTool = createHtmlSetTool();
+  const studioArtifactTool = createStudioArtifactTool();
   const fsTools = createAgentFsTools({
     isAdmin: true,
     getProjectRootAbs: () => getDocumentTurnContext()?.rootAbs,
@@ -59,6 +61,7 @@ function initSharedAgentDependencies() {
   }
   tools[htmlGetTool.name] = htmlGetTool;
   tools[htmlSetTool.name] = htmlSetTool;
+  tools[studioArtifactTool.name] = studioArtifactTool;
 
   const templates: Record<string, PiTemplate> = {
     [DEFAULT_TEMPLATE_ID]: {
@@ -129,7 +132,7 @@ declare global {
 }
 
 /** Bump when session-manager behavior changes so Next.js HMR rebuilds the pool. */
-const SHARED_AGENT_CONTEXT_REV = 20;
+const SHARED_AGENT_CONTEXT_REV = 21;
 
 export function getSharedAgentContext(): SharedAgentContext {
   if (

@@ -13,6 +13,7 @@ const LIBRARY_UNAVAILABLE =
 
 export async function loadWritingTurnContext(opts: {
   userId: string;
+  chatId?: string;
   text: string;
   selectedFolder?: string | string[];
   documentId?: string | null;
@@ -116,6 +117,7 @@ export async function loadWritingTurnContext(opts: {
 
   return {
     userId: opts.userId,
+    chatId: opts.chatId,
     pin: first?.path ?? pin.pin,
     pinLibrary,
     scopes,
