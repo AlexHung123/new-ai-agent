@@ -438,6 +438,72 @@ describe('resolveWritingKnowledgePin', () => {
     expect(visible.pins).toEqual([{ path: 'spr', library: 'public' }]);
     expect(visible.pinLibrary).toBe('public');
   });
+
+  it('uses a selected file as a pin and mentioned document without @', () => {
+    const result = resolveWritingKnowledgePin({
+      text: 'summarize this',
+      tree,
+      selectedFolder: 'private:writing/a.md',
+    });
+    expect(result.pin).toBe('writing/a.md');
+    expect(result.pins).toEqual([
+      { path: 'writing/a.md', library: 'private' },
+    ]);
+    expect(result.mentionedFolders).toEqual([]);
+    expect(result.mentionedDocuments).toEqual([
+      {
+        fileId: 'a1',
+        path: 'writing/a.md',
+        name: 'a.md',
+        markdownRelpath: 'writing/a.md',
+        library: 'private',
+      },
+    ]);
+  });
+
+  it('does not pin the parent folder of a selected file', () => {
+    const result = resolveWritingKnowledgePin({
+      text: 'summarize this',
+      tree,
+      selectedFolder: 'private:writing/a.md',
+    });
+    expect(result.pins.map((pin) => pin.path)).toEqual(['writing/a.md']);
+  });
+
+  it('keeps a selected file pin when @ mentions another folder', () => {
+    const result = resolveWritingKnowledgePin({
+      text: 'also search @invoices',
+      tree,
+      selectedFolder: 'private:writing/a.md',
+    });
+    expect(result.pins).toEqual([
+      { path: 'writing/a.md', library: 'private' },
+      { path: 'invoices', library: 'private' },
+    ]);
+    expect(result.mentionedDocuments.map((doc) => doc.fileId)).toEqual(['a1']);
+  });
+
+  it('accepts a selected folder and file together', () => {
+    const result = resolveWritingKnowledgePin({
+      text: 'hello',
+      tree,
+      selectedFolder: 'private:contracts,private:writing/a.md',
+    });
+    expect(result.pins).toEqual([
+      { path: 'contracts', library: 'private' },
+      { path: 'writing/a.md', library: 'private' },
+    ]);
+    expect(result.mentionedDocuments.map((doc) => doc.fileId)).toEqual(['a1']);
+  });
+
+  it('does not duplicate a selected file that is also @-mentioned', () => {
+    const result = resolveWritingKnowledgePin({
+      text: 'see @writing/a.md',
+      tree,
+      selectedFolder: 'private:writing/a.md',
+    });
+    expect(result.mentionedDocuments.map((doc) => doc.fileId)).toEqual(['a1']);
+  });
 });
 
 describe('pathInsidePins and retrieval budget', () => {

@@ -194,9 +194,11 @@ describe('knowledge UI contracts', () => {
     expect(empty).not.toMatch(/DocumentPicker/);
     expect(empty).toMatch(/isKnowledgeFocusMode/);
     const chip = readSrc('../../components/KnowledgeScopeChip.tsx');
-    expect(chip).toMatch(/Pinned folder/);
+    expect(chip).toMatch(/aria-label="Pinned"/);
     expect(chip).toMatch(/Structured/);
-    expect(chip).toMatch(/Unpin folder/);
+    expect(chip).toMatch(/aria-label="Unpin"/);
+    expect(chip).not.toMatch(/Pinned folder/);
+    expect(chip).not.toMatch(/Unpin folder/);
     const scope = readSrc('../../components/KnowledgeComposerScope.tsx');
     expect(scope).toMatch(/parseKnowledgePins/);
     expect(scope).toMatch(/knowledge-scope-chips/);

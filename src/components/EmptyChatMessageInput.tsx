@@ -14,7 +14,6 @@ import {
 } from './AttachImageControls';
 import WritingKnowledgeAtMenu from './WritingKnowledgeAtMenu';
 import KnowledgeComposerScope from './KnowledgeComposerScope';
-import { useRegisterWritingComposerMention } from './WritingComposerContext';
 import { atQueryAtCursor } from '@/lib/writing/mentions';
 
 const SendArrow = () => (
@@ -50,12 +49,6 @@ const EmptyChatMessageInput = () => {
     },
     [],
   );
-  useRegisterWritingComposerMention({
-    text: message,
-    cursor,
-    inputRef,
-    onPick: onPickMention,
-  });
   const syncCursor = (el: HTMLTextAreaElement | null) => {
     if (el) setCursor(el.selectionStart ?? 0);
   };

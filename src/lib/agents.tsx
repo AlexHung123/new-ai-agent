@@ -52,8 +52,9 @@ export const focusModes: AgentMode[] = [
     image: '/itms/ai/agent-writing.png',
     permissionCode: 'chatGuideAgent:execute',
     permissionCodes: ['chatGuideAgent:execute', 'chatDocumentAgent:execute'],
-    placeholder: 'Write a draft, or ask about a pinned Knowledge folder…',
-    followUpPlaceholder: 'Continue writing, or ask a follow-up about this folder…',
+    placeholder: 'Write a draft, or ask about a pinned Knowledge folder or file…',
+    followUpPlaceholder:
+      'Continue writing, or ask a follow-up about this folder or file…',
   },
   {
     key: 'agentHtml',

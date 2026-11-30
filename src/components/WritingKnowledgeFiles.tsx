@@ -14,7 +14,6 @@ import {
 import { useChat } from '@/lib/hooks/useChat';
 import {
   formatKnowledgePin,
-  knowledgeMentionToken,
   parseKnowledgePin,
   parseKnowledgePins,
   type KnowledgeLibrary,
@@ -26,7 +25,6 @@ import { knowledgeFolderDisplayName } from '@/lib/knowledge/folderDisplayName';
 import { isStructuredKnowledgeNode } from '@/lib/knowledge/tree';
 import type { KnowledgeTreeNode } from '@/lib/knowledge/types';
 import { useRightPanel } from './RightPanelContext';
-import { useWritingComposer } from './WritingComposerContext';
 
 function dirPaths(
   node: KnowledgeTreeNode,
@@ -50,7 +48,6 @@ function TreeRows({
   collapsed,
   onToggle,
   onSelectFolder,
-  onMentionFile,
   onOpenFile,
 }: {
   node: KnowledgeTreeNode;
@@ -59,7 +56,6 @@ function TreeRows({
   collapsed: Record<string, boolean>;
   onToggle: (key: string) => void;
   onSelectFolder: (library: KnowledgeLibrary, path: string) => void;
-  onMentionFile: (library: KnowledgeLibrary, path: string) => void;
   onOpenFile: (id: string, label: string) => void;
 }) {
   const children = node.children || [];
@@ -131,7 +127,6 @@ function TreeRows({
                   collapsed={collapsed}
                   onToggle={onToggle}
                   onSelectFolder={onSelectFolder}
-                  onMentionFile={onMentionFile}
                   onOpenFile={onOpenFile}
                 />
               ) : null}
@@ -145,10 +140,10 @@ function TreeRows({
               <span className="writing-knowledge-toggle-spacer" />
               <button
                 type="button"
-                className="writing-knowledge-item"
+                className={`writing-knowledge-item${activePins.has(pin) ? ' is-active' : ''}`}
                 onClick={() => {
                   if (child.path) {
-                    onMentionFile(library, child.path);
+                    onSelectFolder(library, child.path);
                   }
                 }}
               >
@@ -187,7 +182,6 @@ function TreeRows({
 export default function WritingKnowledgeFiles() {
   const { knowledgeFolder, setKnowledgeFolder, toggleKnowledgePin } = useChat();
   const { openKnowledgeFile } = useRightPanel();
-  const { insertMentionToken } = useWritingComposer();
   const [library, setLibrary] = useState<KnowledgeLibrary>(() =>
     readLibraryTab(),
   );
@@ -227,10 +221,6 @@ export default function WritingKnowledgeFiles() {
   const onSelectFolder = (nextLibrary: KnowledgeLibrary, path: string) => {
     const next = formatKnowledgePin({ library: nextLibrary, path });
     toggleKnowledgePin(next);
-  };
-
-  const onMentionFile = (nextLibrary: KnowledgeLibrary, path: string) => {
-    insertMentionToken(knowledgeMentionToken({ library: nextLibrary, path }));
   };
 
   const visibleDirKeys = dirPaths(activeTree, library);
@@ -281,7 +271,6 @@ export default function WritingKnowledgeFiles() {
           collapsed={collapsed}
           onToggle={onToggle}
           onSelectFolder={onSelectFolder}
-          onMentionFile={onMentionFile}
           onOpenFile={openKnowledgeFile}
         />
       )}

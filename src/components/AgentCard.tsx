@@ -22,7 +22,7 @@ const AgentCard = () => {
     : [];
   const description =
     pins.length === 1
-      ? `${pins[0].library === 'public' ? 'Public' : 'Private'} folder: ${pinTitle(pins[0])}`
+      ? `${pins[0].library === 'public' ? 'Public' : 'Private'}: ${pinTitle(pins[0])}`
       : pins.length > 1
         ? pins
             .map(

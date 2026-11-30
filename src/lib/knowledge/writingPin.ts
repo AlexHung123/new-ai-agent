@@ -128,17 +128,43 @@ function longestCommonParent(filePaths: string[]): string | null {
   return first.slice(0, i).join('/');
 }
 
+function knowledgeNodeAt(
+  library: 'private' | 'public',
+  path: string,
+  privateTree: KnowledgeTreeNode | null,
+  publicTree: KnowledgeTreeNode | null,
+): KnowledgeTreeNode | null {
+  if (!path || !isSafeRelativePath(path)) return null;
+  if (library === 'public' && isHiddenPublicFolder(path)) return null;
+  const tree = library === 'public' ? publicTree : privateTree;
+  return tree ? nodeAtPath(tree, path) : null;
+}
+
 function isPinableFolder(
   library: 'private' | 'public',
   path: string,
   privateTree: KnowledgeTreeNode | null,
   publicTree: KnowledgeTreeNode | null,
 ): boolean {
-  if (!path || !isSafeRelativePath(path)) return false;
-  if (library === 'public' && isHiddenPublicFolder(path)) return false;
-  const tree = library === 'public' ? publicTree : privateTree;
-  const node = tree ? nodeAtPath(tree, path) : null;
-  return node?.type === 'dir';
+  return (
+    knowledgeNodeAt(library, path, privateTree, publicTree)?.type === 'dir'
+  );
+}
+
+function mentionedDocumentFromNode(
+  node: KnowledgeTreeNode,
+  library: 'private' | 'public',
+): WritingMentionedDocument | null {
+  if (node.type !== 'file' || !node.file || !isUsableNodePath(node.path)) {
+    return null;
+  }
+  return {
+    fileId: node.file.id,
+    path: node.path,
+    name: node.file.original_filename || node.name,
+    markdownRelpath: node.file.markdown_relpath || node.path,
+    library,
+  };
 }
 
 export function resolveWritingKnowledgePin(input: {
@@ -237,11 +263,20 @@ export function resolveWritingKnowledgePin(input: {
   }
 
   const selected: WritingPinScope[] = [];
+  const selectedDocuments: WritingMentionedDocument[] = [];
   for (const parsed of parseKnowledgePins(input.selectedFolder)) {
-    if (
-      isPinableFolder(parsed.library, parsed.path, privateTree, publicTree)
-    ) {
-      selected.push({ path: parsed.path, library: parsed.library });
+    const node = knowledgeNodeAt(
+      parsed.library,
+      parsed.path,
+      privateTree,
+      publicTree,
+    );
+    if (node?.type !== 'dir' && node?.type !== 'file') continue;
+    selected.push({ path: parsed.path, library: parsed.library });
+    const doc = mentionedDocumentFromNode(node, parsed.library);
+    if (doc && !seenDocs.has(doc.fileId)) {
+      seenDocs.add(doc.fileId);
+      selectedDocuments.push(doc);
     }
   }
 
@@ -287,6 +322,8 @@ export function resolveWritingKnowledgePin(input: {
       addPin({ path, library });
     }
   }
+
+  mentionedDocuments.push(...selectedDocuments);
 
   return {
     pin: pins[0]?.path ?? null,

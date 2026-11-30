@@ -14,7 +14,7 @@ export default function KnowledgeScopeChip({ pin, wiki, onClear }: Props) {
   if (!parsed?.path) return null;
   const isPublic = parsed.library === 'public';
   return (
-    <div className="knowledge-scope-chip" aria-label="Pinned folder">
+    <div className="knowledge-scope-chip" aria-label="Pinned">
       <span className="knowledge-scope-chip-icon" aria-hidden>
         {isPublic ? <Globe size={13} /> : <Lock size={13} />}
       </span>
@@ -25,7 +25,7 @@ export default function KnowledgeScopeChip({ pin, wiki, onClear }: Props) {
         <span className="knowledge-scope-chip-name">{pinTitle(parsed)}</span>
         {wiki ? <span className="knowledge-scope-chip-badge">Structured</span> : null}
       </span>
-      <button type="button" onClick={onClear} aria-label="Unpin folder" title="Unpin folder">
+      <button type="button" onClick={onClear} aria-label="Unpin" title="Unpin">
         <X size={13} />
       </button>
     </div>

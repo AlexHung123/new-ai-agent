@@ -187,6 +187,9 @@ describe('knowledge library pins', () => {
     }
     const capped = toggleKnowledgePin(value, 'public:extra');
     expect(capped.added).toBe(false);
+    expect(KNOWLEDGE_PIN_CAP_REASON).toBe(
+      'You can pin up to 5 folders or files.',
+    );
     expect(capped.reason).toBe(KNOWLEDGE_PIN_CAP_REASON);
     expect(parseKnowledgePins(capped.value)).toHaveLength(MAX_KNOWLEDGE_PINS);
     expect(capped.value).toBe(value);

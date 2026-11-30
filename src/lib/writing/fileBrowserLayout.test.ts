@@ -155,13 +155,18 @@ describe('writing Knowledge FILES rail', () => {
     expect(menu).not.toMatch(/維基/);
   });
 
-  it('mentions a file from the FILES name click and previews from a trailing icon', () => {
+  it('pins a file from the FILES name click and previews from a trailing icon', () => {
     const files = readSrc('../../components/WritingKnowledgeFiles.tsx');
     const windowSrc = readSrc('../../components/ChatWindow.tsx');
     const css = readSrc('../../app/globals.css');
-    expect(files).toMatch(/knowledgeMentionToken/);
-    expect(files).toMatch(/insertMentionToken/);
-    expect(files).toMatch(/onMentionFile/);
+    expect(files).not.toMatch(/knowledgeMentionToken/);
+    expect(files).not.toMatch(/insertMentionToken/);
+    expect(files).not.toMatch(/onMentionFile/);
+    expect(files).not.toMatch(/useWritingComposer/);
+    expect(files).toMatch(/onSelectFolder\(library, child\.path\)/);
+    expect(files.match(/activePins\.has\(pin\) \? ' is-active'/g)?.length).toBe(
+      2,
+    );
     expect(files).toMatch(/writing-knowledge-preview/);
     expect(files).toMatch(/aria-label=\{\`Preview \$\{label\}\`\}/);
     expect(files).toMatch(/stopPropagation/);
@@ -170,13 +175,14 @@ describe('writing Knowledge FILES rail', () => {
     expect(files).not.toMatch(
       /onClick=\{\(\) => \{\s*if \(child\.file\) \{\s*onOpenFile/,
     );
-    expect(windowSrc).toMatch(/WritingComposerProvider/);
+    expect(windowSrc).not.toMatch(/WritingComposerProvider/);
     expect(css).toMatch(/\.writing-knowledge-preview/);
     for (const src of [
       readSrc('../../components/MessageInput.tsx'),
       readSrc('../../components/EmptyChatMessageInput.tsx'),
     ]) {
-      expect(src).toMatch(/useRegisterWritingComposerMention/);
+      expect(src).not.toMatch(/useRegisterWritingComposerMention/);
+      expect(src).toMatch(/WritingKnowledgeAtMenu/);
       expect(src).toMatch(/onPickMention/);
     }
   });

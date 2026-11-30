@@ -8,7 +8,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 import Chat from './Chat';
 import WritingLeftRail from './WritingLeftRail';
-import { WritingComposerProvider } from './WritingComposerContext';
 import ChatRightPanel from './ChatRightPanel';
 import EmptyChat from './EmptyChat';
 import Loader from './ui/Loader';
@@ -108,43 +107,41 @@ const ChatWindow = () => {
   }
 
   return (
-    <WritingComposerProvider>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key="chat-window"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.3 }}
+    <AnimatePresence mode="wait">
+      <motion.div
+        key="chat-window"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.3 }}
+        className={
+          messages.length > 0 || split
+            ? 'chat-workspace relative flex h-full overflow-hidden'
+            : 'relative h-full min-h-full'
+        }
+      >
+        <div
           className={
-            messages.length > 0 || split
-              ? 'chat-workspace relative flex h-full overflow-hidden'
-              : 'relative h-full min-h-full'
+            messages.length > 0 || split ? 'chat-workspace-main' : undefined
           }
         >
-          <div
-            className={
-              messages.length > 0 || split ? 'chat-workspace-main' : undefined
-            }
-          >
-            <WritingLeftRail />
-            {messages.length > 0 ? (
-              <>
-                <Chat />
-                {split ? null : (
-                  <div className="message-outline-host hidden xl:block">
-                    <MessageTimeline />
-                  </div>
-                )}
-              </>
-            ) : (
-              <EmptyChat />
-            )}
-          </div>
-          <ChatRightPanel />
-        </motion.div>
-      </AnimatePresence>
-    </WritingComposerProvider>
+          <WritingLeftRail />
+          {messages.length > 0 ? (
+            <>
+              <Chat />
+              {split ? null : (
+                <div className="message-outline-host hidden xl:block">
+                  <MessageTimeline />
+                </div>
+              )}
+            </>
+          ) : (
+            <EmptyChat />
+          )}
+        </div>
+        <ChatRightPanel />
+      </motion.div>
+    </AnimatePresence>
   );
 };
 

@@ -172,7 +172,8 @@ export function pinsEqual(
 
 export const MAX_KNOWLEDGE_PINS = 5;
 
-export const KNOWLEDGE_PIN_CAP_REASON = 'You can pin up to 5 folders.';
+export const KNOWLEDGE_PIN_CAP_REASON =
+  'You can pin up to 5 folders or files.';
 
 function isUsablePin(
   pin: KnowledgePin | null | undefined,

@@ -58,6 +58,7 @@ describe('buildWritingUserPrompt', () => {
     expect(prompt).toContain('Use list to see files');
     expect(prompt).toContain('Use search then read');
     expect(prompt).toContain('[Mentioned documents]');
+    expect(prompt).toContain('pinned or @-mentioned');
     expect(prompt).toContain('contracts/2024/plan.md');
     expect(prompt).toContain('plan.docx');
     expect(prompt).toContain('[User request]\n季度規劃喺邊份合約');

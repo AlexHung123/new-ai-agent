@@ -80,7 +80,7 @@ export function buildWritingUserPrompt(
       })
       .join('\n');
     blocks.push(
-      `[Mentioned documents]\nThe user @-mentioned these files. After search, read them (and the search hits) in one read when possible. Do not invent quotes from snippets.\n${lines}\n`,
+      `[Mentioned documents]\nThe user pinned or @-mentioned these files. After search, read them (and the search hits) in one read when possible. Do not invent quotes from snippets.\n${lines}\n`,
     );
   }
   return blocks.length ? `${blocks.join('\n')}\n${question}` : question;
