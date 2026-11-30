@@ -9,6 +9,7 @@ const {
   getTask,
   getFileContent,
   search,
+  deleteFileById,
   canWritePublicLibrary,
 } = vi.hoisted(() => ({
   getTree: vi.fn(),
@@ -17,6 +18,7 @@ const {
   getTask: vi.fn(),
   getFileContent: vi.fn(),
   search: vi.fn(),
+  deleteFileById: vi.fn(),
   canWritePublicLibrary: vi.fn(() => false),
 }));
 
@@ -27,6 +29,7 @@ vi.mock('@/lib/knowledge/dochubClient', () => ({
   getTask,
   getFileContent,
   search,
+  deleteFileById,
 }));
 
 vi.mock('@/lib/knowledge/publicAccess', () => ({
@@ -37,6 +40,7 @@ import { GET as GET_TREE } from '@/app/api/knowledge/tree/route';
 import { POST as POST_FOLDER } from '@/app/api/knowledge/folders/route';
 import { POST as POST_FILE } from '@/app/api/knowledge/files/route';
 import { GET as GET_CONTENT } from '@/app/api/knowledge/files/[id]/content/route';
+import { DELETE as DELETE_FILE_ID } from '@/app/api/knowledge/files/[id]/route';
 import { GET as GET_TASK } from '@/app/api/knowledge/tasks/[id]/route';
 import { POST as POST_SEARCH } from '@/app/api/knowledge/search/route';
 
@@ -47,6 +51,7 @@ beforeEach(() => {
   getTask.mockReset();
   getFileContent.mockReset();
   search.mockReset();
+  deleteFileById.mockReset();
   canWritePublicLibrary.mockReset();
   canWritePublicLibrary.mockReturnValue(false);
 });
@@ -698,7 +703,141 @@ describe('knowledge routes', () => {
     expect(search).not.toHaveBeenCalled();
   });
 
+  it('POST folders rejects the reserved studio path', async () => {
+    const res = await POST_FOLDER(
+      req('http://localhost/itms/ai/api/knowledge/folders', {
+        method: 'POST',
+        userId: '1',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: 'studio' }),
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: 'reserved' });
+    expect(createFolder).not.toHaveBeenCalled();
+  });
+
+  it('POST files rejects a reserved studio relative_path', async () => {
+    const form = new FormData();
+    form.set('file', new Blob(['<html></html>'], { type: 'text/html' }), 'x.html');
+    form.set('relative_path', 'studio/x.html');
+    const res = await POST_FILE(
+      req('http://localhost/itms/ai/api/knowledge/files', {
+        method: 'POST',
+        userId: '1',
+        body: form,
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: 'reserved' });
+    expect(uploadFile).not.toHaveBeenCalled();
+  });
+
+  it('DELETE file by id returns 400 reserved for studio files even when tree hides studio', async () => {
+    getTree.mockImplementation(async (_userId: string, deps?: { library?: string }) => {
+      if (deps?.library === 'private') {
+        return {
+          user_id: '1',
+          library: 'private',
+          tree: {
+            type: 'dir',
+            name: '',
+            path: '',
+            children: [
+              {
+                type: 'dir',
+                name: 'studio',
+                path: 'studio',
+                children: [
+                  {
+                    type: 'file',
+                    name: 'infographic.html',
+                    path: 'studio/abc/infographic.html',
+                    file: { id: 'studio-file-1' },
+                  },
+                ],
+              },
+            ],
+          },
+        };
+      }
+      return { user_id: '1', tree: { type: 'dir', name: '', path: '', children: [] } };
+    });
+    const res = await DELETE_FILE_ID(
+      req('http://localhost/itms/ai/api/knowledge/files/studio-file-1', {
+        method: 'DELETE',
+        userId: '1',
+      }),
+      { params: Promise.resolve({ id: 'studio-file-1' }) },
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: 'reserved' });
+    expect(deleteFileById).not.toHaveBeenCalled();
+  });
+
+  it('GET content-by-id returns 400 reserved for studio files', async () => {
+    getTree.mockImplementation(async (_userId: string, deps?: { library?: string }) => {
+      if (deps?.library === 'private') {
+        return {
+          user_id: '1',
+          library: 'private',
+          tree: {
+            type: 'dir',
+            name: '',
+            path: '',
+            children: [
+              {
+                type: 'dir',
+                name: 'studio',
+                path: 'studio',
+                children: [
+                  {
+                    type: 'file',
+                    name: 'infographic.html',
+                    path: 'studio/abc/infographic.html',
+                    file: { id: 'studio-file-1' },
+                  },
+                ],
+              },
+            ],
+          },
+        };
+      }
+      return { user_id: '1', tree: { type: 'dir', name: '', path: '', children: [] } };
+    });
+    const res = await GET_CONTENT(
+      req('http://localhost/itms/ai/api/knowledge/files/studio-file-1/content', {
+        userId: '1',
+      }),
+      { params: Promise.resolve({ id: 'studio-file-1' }) },
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: 'reserved' });
+    expect(getFileContent).not.toHaveBeenCalled();
+  });
+
   it('GET content defaults to markdown', async () => {
+    getTree.mockImplementation(async (_userId: string, deps?: { library?: string }) => {
+      if (deps?.library === 'private') {
+        return {
+          user_id: '1',
+          tree: {
+            type: 'dir',
+            name: '',
+            path: '',
+            children: [
+              {
+                type: 'file',
+                name: 'note.md',
+                path: 'notes/note.md',
+                file: { id: 'abc' },
+              },
+            ],
+          },
+        };
+      }
+      return { user_id: '1', tree: { type: 'dir', name: '', path: '', children: [] } };
+    });
     getFileContent.mockResolvedValue({
       bytes: new TextEncoder().encode('# hi'),
       contentType: 'text/markdown',

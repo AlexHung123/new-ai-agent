@@ -13,6 +13,10 @@ import {
 } from '@/lib/knowledge/storage';
 import { parseKnowledgeLibrary, parseKnowledgeLibraryStrict } from '@/lib/knowledge/library';
 import { canWritePublicLibrary } from '@/lib/knowledge/publicAccess';
+import {
+  isReservedStudioPath,
+  reservedStudioResponse,
+} from '@/lib/knowledge/resolveFilePathById';
 import { displayFilename } from '@/lib/writing/types';
 
 export const runtime = 'nodejs';
@@ -38,6 +42,7 @@ export async function POST(req: Request) {
   if (!isSafeRelativePath(relativePath)) {
     return NextResponse.json({ message: 'Invalid relative_path' }, { status: 400 });
   }
+  if (isReservedStudioPath(relativePath)) return reservedStudioResponse();
   const rawLibrary = String(form.get('library') || form.get('visibility') || '').trim();
   if (rawLibrary && parseKnowledgeLibraryStrict(rawLibrary) == null) {
     return NextResponse.json(

@@ -4,6 +4,10 @@ import { childFolderLibraryError, isRootFolderPath } from '@/lib/knowledge/folde
 import { jsonFromUnknownError, unauthorized, userIdFrom } from '@/lib/knowledge/http';
 import { parseKnowledgeLibrary, parseKnowledgeLibraryStrict } from '@/lib/knowledge/library';
 import { isSafeRelativePath } from '@/lib/knowledge/paths';
+import {
+  isReservedStudioPath,
+  reservedStudioResponse,
+} from '@/lib/knowledge/resolveFilePathById';
 import { canWritePublicLibrary } from '@/lib/knowledge/publicAccess';
 import type { KnowledgeTreeNode } from '@/lib/knowledge/types';
 
@@ -24,6 +28,7 @@ export async function POST(req: Request) {
   if (!isSafeRelativePath(path)) {
     return NextResponse.json({ message: 'Invalid folder path' }, { status: 400 });
   }
+  if (isReservedStudioPath(path)) return reservedStudioResponse();
   const rawLibrary = rec.library ?? rec.visibility;
   if (rawLibrary != null && parseKnowledgeLibraryStrict(rawLibrary) == null) {
     return NextResponse.json(

@@ -5,6 +5,11 @@ import {
   unauthorized,
   userIdFrom,
 } from '@/lib/knowledge/http';
+import {
+  isReservedStudioPath,
+  reservedStudioResponse,
+  resolveFilePathById,
+} from '@/lib/knowledge/resolveFilePathById';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,6 +29,10 @@ export async function GET(
     );
   }
   try {
+    const resolved = await resolveFilePathById(userId, id);
+    if (!resolved || isReservedStudioPath(resolved.path)) {
+      return reservedStudioResponse();
+    }
     const { bytes, contentType } = await getFileContent(userId, id, treeParam);
     return new NextResponse(Buffer.from(bytes), {
       status: 200,
