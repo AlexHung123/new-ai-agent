@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DochubError } from './errors';
 import {
   createFolder,
+  deleteFileById,
+  deleteFileByPath,
+  deleteFolder,
   getHealth,
   getTree,
   search,
@@ -177,6 +180,118 @@ describe('dochubClient', () => {
     ).rejects.toMatchObject({
       status: 503,
       message: DOCHUB_UNAVAILABLE_MESSAGE,
+    });
+  });
+
+  it('DELETE file by id sends X-User-Id and no library query', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse(200, {
+        library: 'private',
+        deleted: {
+          path: 'contracts/2024/report.pdf',
+          type: 'file',
+          file_ids: ['a1b2c3'],
+          files: 1,
+          folders: 0,
+        },
+        task: { id: 't1', kind: 'reindex', status: 'pending' },
+      }),
+    );
+    const result = await deleteFileById('alice', 'a1b2c3', {
+      fetch: fetchMock,
+      config,
+    });
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      'http://dochub.test/v1/files/a1b2c3',
+    );
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.method).toBe('DELETE');
+    expect(new Headers(init.headers).get('X-User-Id')).toBe('alice');
+    expect(new Headers(init.headers).get('Authorization')).toBeNull();
+    expect(result.deleted.file_ids).toEqual(['a1b2c3']);
+    expect(result.task?.kind).toBe('reindex');
+  });
+
+  it('POST file delete by path includes library and inbox path', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse(200, {
+        library: 'private',
+        deleted: {
+          path: 'contracts/2024/report.pdf',
+          type: 'file',
+          file_ids: [],
+          files: 1,
+          folders: 0,
+        },
+        task: null,
+      }),
+    );
+    await deleteFileByPath('alice', 'contracts/2024/report.pdf', {
+      fetch: fetchMock,
+      config,
+      library: 'private',
+    });
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      'http://dochub.test/v1/files/delete',
+    );
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.method).toBe('POST');
+    expect(new Headers(init.headers).get('X-User-Id')).toBe('alice');
+    expect(JSON.parse(String(init.body))).toEqual({
+      path: 'contracts/2024/report.pdf',
+      library: 'private',
+    });
+  });
+
+  it('POST folder delete is recursive and keeps the parent', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse(200, {
+        library: 'public',
+        deleted: {
+          path: 'contracts/2024',
+          type: 'dir',
+          file_ids: ['a1b2c3'],
+          files: 3,
+          folders: 2,
+        },
+        task: { id: 't2', kind: 'reindex', status: 'pending' },
+      }),
+    );
+    const result = await deleteFolder('alice', 'contracts/2024', {
+      fetch: fetchMock,
+      config,
+      library: 'public',
+    });
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      'http://dochub.test/v1/folders/delete',
+    );
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual({
+      path: 'contracts/2024',
+      library: 'public',
+    });
+    expect(result.deleted.folders).toBe(2);
+    expect(result.deleted.type).toBe('dir');
+  });
+
+  it('maps Dochub 403 JSON to DochubError with error code', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse(403, {
+        error: 'forbidden',
+        message: 'You cannot change the shared library.',
+      }),
+    );
+    await expect(
+      deleteFolder('bob', 'spr', {
+        fetch: fetchMock,
+        config,
+        library: 'public',
+      }),
+    ).rejects.toMatchObject({
+      status: 403,
+      code: 'forbidden',
+      message: 'You cannot change the shared library.',
     });
   });
 });

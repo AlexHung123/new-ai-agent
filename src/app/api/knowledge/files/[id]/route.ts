@@ -4,12 +4,18 @@ import {
   unauthorized,
   userIdFrom,
 } from '@/lib/knowledge/http';
+import { canWritePublicLibrary } from '@/lib/knowledge/publicAccess';
 import {
   isReservedStudioPath,
   reservedStudioResponse,
   resolveFilePathById,
 } from '@/lib/knowledge/resolveFilePathById';
 import { NextResponse } from 'next/server';
+
+const FORBIDDEN = {
+  error: 'forbidden',
+  message: 'You cannot change the shared library.',
+};
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,6 +35,9 @@ export async function DELETE(
     const resolved = await resolveFilePathById(userId, fileId);
     if (!resolved || isReservedStudioPath(resolved.path)) {
       return reservedStudioResponse();
+    }
+    if (resolved.library === 'public' && !canWritePublicLibrary(userId)) {
+      return NextResponse.json(FORBIDDEN, { status: 403 });
     }
     const result = await deleteFileById(userId, fileId);
     return NextResponse.json(result);

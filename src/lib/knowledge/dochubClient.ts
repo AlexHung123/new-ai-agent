@@ -6,6 +6,7 @@ import { DochubError, unavailableError } from './errors';
 import { markdownName } from './paths';
 import type {
   DochubConfig,
+  KnowledgeDeleteResult,
   KnowledgeLibraryName,
   KnowledgeSearchMode,
   KnowledgeTask,
@@ -178,6 +179,59 @@ export async function uploadFile(
     file: { id: string } & Record<string, unknown>;
     task: KnowledgeTask;
   }>;
+}
+
+export async function deleteFileById(
+  userId: string,
+  fileId: string,
+  deps?: DochubDeps,
+): Promise<KnowledgeDeleteResult> {
+  const { config } = depsOf(deps);
+  return send(
+    userId,
+    `/v1/files/${encodeURIComponent(fileId)}`,
+    { method: 'DELETE' },
+    config.timeoutMs,
+    deps,
+  ) as Promise<KnowledgeDeleteResult>;
+}
+
+export async function deleteFileByPath(
+  userId: string,
+  path: string,
+  deps?: DochubDeps,
+): Promise<KnowledgeDeleteResult> {
+  const { config } = depsOf(deps);
+  return send(
+    userId,
+    '/v1/files/delete',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(withLibrary({ path }, deps?.library)),
+    },
+    config.timeoutMs,
+    deps,
+  ) as Promise<KnowledgeDeleteResult>;
+}
+
+export async function deleteFolder(
+  userId: string,
+  path: string,
+  deps?: DochubDeps,
+): Promise<KnowledgeDeleteResult> {
+  const { config } = depsOf(deps);
+  return send(
+    userId,
+    '/v1/folders/delete',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(withLibrary({ path }, deps?.library)),
+    },
+    config.timeoutMs,
+    deps,
+  ) as Promise<KnowledgeDeleteResult>;
 }
 
 export async function getTask(

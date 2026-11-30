@@ -24,10 +24,24 @@ describe('studio UI contracts', () => {
     expect(ctx).toMatch(/studioDismissedChatIds/);
   });
 
+  it('ignores studio item fetches after the chat switches', () => {
+    const ctx = readSrc('../../components/RightPanelContext.tsx');
+    expect(ctx).toMatch(/studioChatIdRef/);
+    expect(ctx).toMatch(/studioChatIdRef\.current !== requestedChatId/);
+  });
+
   it('StudioRail does not probe health or poll items', () => {
     const rail = readSrc('../../components/studio/StudioRail.tsx');
     expect(rail).not.toMatch(/\/api\/studio\/health/);
     expect(rail).not.toMatch(/setInterval/);
+  });
+
+  it('disables Infographic while a job is queued or running', () => {
+    const rail = readSrc('../../components/studio/StudioRail.tsx');
+    expect(rail).toMatch(/infographicBusy/);
+    expect(rail).toMatch(/status === ['"]queued['"]/);
+    expect(rail).toMatch(/status === ['"]running['"]/);
+    expect(rail).toMatch(/disabled=\{!hasPins \|\| infographicBusy/);
   });
 
   it('FILES header has a Studio recovery control', () => {

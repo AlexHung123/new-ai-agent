@@ -64,6 +64,9 @@ export async function POST(req: Request) {
       if (!resolved || isReservedStudioPath(resolved.path)) {
         return reservedStudioResponse();
       }
+      if (resolved.library === 'public' && !canWritePublicLibrary(userId)) {
+        return NextResponse.json(FORBIDDEN, { status: 403 });
+      }
       const result = await deleteFileById(userId, id);
       return NextResponse.json(result);
     }

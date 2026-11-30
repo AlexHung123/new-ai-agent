@@ -98,6 +98,8 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
   const [studioItemsError, setStudioItemsError] = useState<string | null>(null);
   const [studioAvailable, setStudioAvailable] = useState(false);
   const [studioPollNonce, setStudioPollNonce] = useState(0);
+  const studioChatIdRef = useRef(chatId);
+  studioChatIdRef.current = chatId;
   const previewTabsRef = useRef(previewTabs);
   const activePreviewTabIdRef = useRef(activePreviewTabId);
   const studioBootstrappedChatIds = useRef(new Set<string>());
@@ -276,16 +278,18 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
   );
 
   const loadStudioItems = useCallback(async (): Promise<StudioItem[]> => {
-    if (!chatId) {
+    const requestedChatId = chatId;
+    if (!requestedChatId) {
       setStudioItems([]);
       return [];
     }
     try {
       const res = await fetch(
-        `/itms/ai/api/studio/items?chatId=${encodeURIComponent(chatId)}`,
+        `/itms/ai/api/studio/items?chatId=${encodeURIComponent(requestedChatId)}`,
         { headers: getAuthHeaders() },
       );
       const body = await res.json().catch(() => null);
+      if (studioChatIdRef.current !== requestedChatId) return [];
       if (!res.ok) {
         setStudioItemsError(
           (body && typeof body.message === 'string' && body.message) ||
@@ -298,6 +302,7 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
       setStudioItemsError(null);
       return items;
     } catch (error) {
+      if (studioChatIdRef.current !== requestedChatId) return [];
       setStudioItemsError(
         error instanceof Error ? error.message : 'Could not load Studio items.',
       );

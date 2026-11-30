@@ -25,6 +25,23 @@ export type KnowledgeTreeNode = {
   file?: KnowledgeFileMeta;
 };
 
+export type KnowledgeDeleteResult = {
+  library: KnowledgeLibraryName;
+  deleted: {
+    path: string;
+    type: 'file' | 'dir';
+    file_ids: string[];
+    files: number;
+    folders: number;
+  };
+  task: {
+    id: string;
+    kind: string;
+    status: string;
+    stage?: string | null;
+  } | null;
+};
+
 export type KnowledgeTask = {
   id: string;
   user_id: string;

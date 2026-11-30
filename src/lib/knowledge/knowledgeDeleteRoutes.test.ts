@@ -202,6 +202,44 @@ describe('knowledge delete routes', () => {
     expect(await res.json()).toEqual(okFolder);
   });
 
+  it('POST files/delete by id of a public file requires a curator even if body says private', async () => {
+    getTree.mockImplementation(async (_userId: string, deps?: { library?: string }) => {
+      if (deps?.library === 'public') {
+        return {
+          user_id: 'bob',
+          tree: {
+            type: 'dir',
+            name: '',
+            path: '',
+            children: [
+              {
+                type: 'file',
+                name: 'notes.md',
+                path: 'spr/notes.md',
+                file: { id: 'pub-1' },
+              },
+            ],
+          },
+        };
+      }
+      return {
+        user_id: 'bob',
+        tree: { type: 'dir', name: '', path: '', children: [] },
+      };
+    });
+    const res = await POST_FILE_DELETE(
+      req('http://localhost/itms/ai/api/knowledge/files/delete', {
+        method: 'POST',
+        userId: 'bob',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: 'pub-1', library: 'private' }),
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: 'forbidden' });
+    expect(deleteFileById).not.toHaveBeenCalled();
+  });
+
   it('rejects public deletes for non-curators', async () => {
     const fileRes = await POST_FILE_DELETE(
       req('http://localhost/itms/ai/api/knowledge/files/delete', {

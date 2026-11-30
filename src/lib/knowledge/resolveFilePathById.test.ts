@@ -42,4 +42,13 @@ describe('resolveFilePathById', () => {
     });
     expect(getTree).toHaveBeenCalledWith('1', { library: 'private' });
   });
+
+  it('throws when every library tree load fails', async () => {
+    const getTree = vi.fn(async () => {
+      throw new Error('dochub down');
+    });
+    await expect(
+      resolveFilePathById('1', 'abc', { getTree }),
+    ).rejects.toThrow('dochub down');
+  });
 });

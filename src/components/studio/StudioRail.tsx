@@ -21,6 +21,11 @@ export default function StudioRail() {
   const [actionError, setActionError] = useState<string | null>(null);
   const pins = parseKnowledgePins(knowledgeFolder);
   const hasPins = pins.length > 0;
+  const infographicBusy = studioItems.some(
+    (item) =>
+      item.type === 'infographic' &&
+      (item.status === 'queued' || item.status === 'running'),
+  );
 
   const createJob = async (type: 'infographic', previousItemId?: string) => {
     if (!chatId || !hasPins) return;
@@ -107,7 +112,7 @@ export default function StudioRail() {
       <h2 className="studio-rail-title">Studio</h2>
       {!hasPins ? <p className="studio-rail-empty">{EMPTY_PINS_COPY}</p> : null}
       <StudioTypeButtons
-        disabled={!hasPins}
+        disabled={!hasPins || infographicBusy}
         creating={creating}
         onCreate={(type) => void createJob(type)}
       />

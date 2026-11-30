@@ -816,6 +816,57 @@ describe('knowledge routes', () => {
     expect(getFileContent).not.toHaveBeenCalled();
   });
 
+  it('GET content-by-id returns 503 when tree lookup fails', async () => {
+    getTree.mockRejectedValue(new Error('dochub down'));
+    const res = await GET_CONTENT(
+      req('http://localhost/itms/ai/api/knowledge/files/abc/content', {
+        userId: '1',
+      }),
+      { params: Promise.resolve({ id: 'abc' }) },
+    );
+    expect(res.status).toBe(503);
+    expect(getFileContent).not.toHaveBeenCalled();
+  });
+
+  it('DELETE file by id of a public file requires a curator', async () => {
+    getTree.mockImplementation(async (_userId: string, deps?: { library?: string }) => {
+      if (deps?.library === 'public') {
+        return {
+          user_id: 'bob',
+          library: 'public',
+          tree: {
+            type: 'dir',
+            name: '',
+            path: '',
+            children: [
+              {
+                type: 'file',
+                name: 'notes.md',
+                path: 'spr/notes.md',
+                file: { id: 'pub-1' },
+              },
+            ],
+          },
+        };
+      }
+      return {
+        user_id: 'bob',
+        tree: { type: 'dir', name: '', path: '', children: [] },
+      };
+    });
+    canWritePublicLibrary.mockReturnValue(false);
+    const res = await DELETE_FILE_ID(
+      req('http://localhost/itms/ai/api/knowledge/files/pub-1', {
+        method: 'DELETE',
+        userId: 'bob',
+      }),
+      { params: Promise.resolve({ id: 'pub-1' }) },
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: 'forbidden' });
+    expect(deleteFileById).not.toHaveBeenCalled();
+  });
+
   it('GET content defaults to markdown', async () => {
     getTree.mockImplementation(async (_userId: string, deps?: { library?: string }) => {
       if (deps?.library === 'private') {

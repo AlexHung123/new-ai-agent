@@ -47,4 +47,27 @@ describe('bindTurnDochubTools', () => {
     expect(seen).toBe('1');
     restore();
   });
+
+  it('re-enters writing context during create_studio_artifact after the outer turn is gone', async () => {
+    let seen: string | undefined;
+    const agent = fakeAgent([
+      {
+        name: 'create_studio_artifact',
+        execute: async () => {
+          seen = getWritingTurnContext()?.userId;
+          return { ok: true };
+        },
+      } as PooledAgent['state']['tools'][number],
+    ]);
+    const restore = bindTurnDochubTools(agent, {
+      userId: '1',
+      pin: null,
+      mentionedDocuments: [],
+      tree: null,
+    });
+    expect(getWritingTurnContext()).toBeUndefined();
+    await (agent.state.tools[0] as { execute: () => Promise<unknown> }).execute();
+    expect(seen).toBe('1');
+    restore();
+  });
 });

@@ -46,6 +46,7 @@ export async function resolveFilePathById(
 ): Promise<{ library: KnowledgeLibrary; path: string } | null> {
   const load = deps?.getTree ?? getTree;
   const libraries: KnowledgeLibrary[] = ['private', 'public'];
+  let firstError: unknown;
   for (const library of libraries) {
     try {
       const result = await load(userId, { library });
@@ -54,9 +55,14 @@ export async function resolveFilePathById(
       const path = filePathFromNode(node);
       if (!path) continue;
       return { library, path };
-    } catch {
-      /* try the other library */
+    } catch (error) {
+      if (firstError === undefined) firstError = error;
     }
+  }
+  if (firstError !== undefined) {
+    throw firstError instanceof Error
+      ? firstError
+      : new Error('Knowledge service is unavailable.');
   }
   return null;
 }
