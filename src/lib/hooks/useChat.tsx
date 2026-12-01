@@ -363,12 +363,8 @@ const buildSections = (messages: Message[]): Section[] => {
 
       if (aiMessage.content.includes('</think>')) thinkingEnded = true;
 
-      if (sourceMessage?.sources?.length) {
-        speechMessage = aiMessage.content.replace(bareNumberCiteRegex, '');
-      } else {
-        processedMessage = processedMessage.replace(bareNumberCiteRegex, '');
-        speechMessage = aiMessage.content.replace(bareNumberCiteRegex, '');
-      }
+      // Keep [n] marks in the displayed message so citation pills can open a passage.
+      speechMessage = aiMessage.content.replace(bareNumberCiteRegex, '');
 
       const suggestionMessage = messages.find(
         (m, j) =>
@@ -1018,21 +1014,32 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           (m, i) => i > userMessageIndex && m.role === 'suggestion',
         );
 
+        const hasPins = parseKnowledgePins(knowledgeFolderRef.current).length > 0;
         if (
-          (sourceMessage?.sources?.length ?? 0) > 0 &&
-          suggestionMessageIndex === -1
+          suggestionMessageIndex === -1 &&
+          ((sourceMessage?.sources?.length ?? 0) > 0 ||
+            (isKnowledgeFocusMode(focusModeRef.current) && hasPins))
         ) {
-          const suggestions = await getSuggestions(messagesRef.current);
-          setMessages((prev) => [
-            ...prev,
-            {
-              role: 'suggestion',
-              suggestions,
-              chatId: chatId!,
-              createdAt: new Date(),
-              messageId: crypto.randomBytes(7).toString('hex'),
-            },
-          ]);
+          try {
+            const suggestions = await getSuggestions(
+              messagesRef.current,
+              knowledgeFolderRef.current,
+            );
+            if (suggestions.length) {
+              setMessages((prev) => [
+                ...prev,
+                {
+                  role: 'suggestion',
+                  suggestions,
+                  chatId: chatId!,
+                  createdAt: new Date(),
+                  messageId: crypto.randomBytes(7).toString('hex'),
+                },
+              ]);
+            }
+          } catch (err) {
+            console.error('Failed to load suggested questions:', err);
+          }
         }
       }
     };

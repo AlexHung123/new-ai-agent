@@ -1,4 +1,9 @@
 import EmptyChatMessageInput from './EmptyChatMessageInput';
+import SuggestedQuestions from './SuggestedQuestions';
+import {
+  questionLocaleFromLanguage,
+  questionsFromPins,
+} from '@/lib/chat/pinQuestions';
 import SettingsButtonMobile from '@/components/Settings/SettingsButtonMobile';
 import { useChat } from '@/lib/hooks/useChat';
 import {
@@ -9,7 +14,15 @@ import {
 } from '@/lib/agents';
 
 const EmptyChat = () => {
-  const { focusMode } = useChat();
+  const { focusMode, knowledgeFolder, sendMessage, loading } = useChat();
+  const pinQuestions =
+    isKnowledgeFocusMode(focusMode)
+      ? questionsFromPins(knowledgeFolder, {
+          locale: questionLocaleFromLanguage(
+            typeof navigator !== 'undefined' ? navigator.language : undefined,
+          ),
+        })
+      : [];
 
   const focusDescriptions: Record<string, string> = {
     agentSFC: 'Your assistant for searching SFC questions and replies',
@@ -45,6 +58,13 @@ const EmptyChat = () => {
         <div className="welcome-wiki">
           <h2>{heading}</h2>
           {subheading ? <p>{subheading}</p> : null}
+          {pinQuestions.length ? (
+            <SuggestedQuestions
+              questions={pinQuestions}
+              disabled={loading}
+              onSelect={(question) => sendMessage(question)}
+            />
+          ) : null}
           <EmptyChatMessageInput />
         </div>
       </div>

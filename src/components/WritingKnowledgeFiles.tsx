@@ -24,6 +24,7 @@ import KnowledgeLibraryTabs from './KnowledgeLibraryTabs';
 import { knowledgeFolderDisplayName } from '@/lib/knowledge/folderDisplayName';
 import { isStructuredKnowledgeNode } from '@/lib/knowledge/tree';
 import type { KnowledgeTreeNode } from '@/lib/knowledge/types';
+import { collectNoteFiles } from '@/lib/knowledge/notes';
 import { useRightPanel } from './RightPanelContext';
 
 function dirPaths(
@@ -197,6 +198,7 @@ export default function WritingKnowledgeFiles() {
     library === 'public'
       ? 'Shared policy folders will appear here.'
       : 'Upload documents on Knowledge.';
+  const noteFiles = library === 'private' ? collectNoteFiles(privateTree) : [];
 
   useEffect(() => {
     if (lastPinRef.current === knowledgeFolder) return;
@@ -265,6 +267,65 @@ export default function WritingKnowledgeFiles() {
         </div>
       </div>
       <KnowledgeLibraryTabs value={library} onChange={onSelectTab} />
+      {noteFiles.length ? (
+        <div className="writing-knowledge-notes">
+          <p className="writing-knowledge-notes-heading">Notes</p>
+          <ul className="writing-knowledge-list">
+            {noteFiles.map((note) => {
+              const pin = formatKnowledgePin({ library: 'private', path: note.path });
+              const label = note.file?.original_filename || note.name;
+              const pinned = activePins.has(pin);
+              return (
+                <li key={pin}>
+                  <div className="writing-knowledge-row">
+                    <button
+                      type="button"
+                      className={`writing-knowledge-item${pinned ? ' is-active' : ''}`}
+                      onClick={() => onSelectFolder('private', note.path)}
+                    >
+                      <span className="writing-knowledge-icon is-file" aria-hidden>
+                        <FileText size={15} />
+                      </span>
+                      <span className="writing-knowledge-label" title={label}>
+                        {label}
+                      </span>
+                    </button>
+                    {note.file ? (
+                      <button
+                        type="button"
+                        className="writing-knowledge-preview"
+                        aria-label={`Preview ${label}`}
+                        title="Preview"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openKnowledgeFile(
+                            note.file!.id,
+                            note.file!.original_filename || note.name,
+                          );
+                        }}
+                      >
+                        <Eye size={14} />
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="writing-knowledge-promote"
+                      aria-label={pinned ? `${label} is a source` : `Use ${label} as source`}
+                      title={pinned ? 'Pinned as source' : 'Use as source'}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (!pinned) onSelectFolder('private', note.path);
+                      }}
+                    >
+                      {pinned ? 'Source' : 'Use as source'}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
       {error && !loadedLibraries[library] ? (
         <p className="writing-knowledge-error">{error}</p>
       ) : null}

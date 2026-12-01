@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAuthHeaders } from '@/lib/utils/auth';
 import type { KnowledgeLibrary } from './library';
 import type { KnowledgeTreeNode } from './types';
+import { KNOWLEDGE_TREE_RELOAD_EVENT } from './notes';
 
 const EMPTY_TREE: KnowledgeTreeNode = {
   type: 'dir',
@@ -37,6 +38,7 @@ export type KnowledgeTreeHookValue = {
   error: string | null;
   loading: boolean;
   loadedLibraries: KnowledgeTreeLoaded;
+  reload: () => void;
 };
 
 type ParsedTrees = {
@@ -116,8 +118,13 @@ export function useKnowledgeTree(
   const [canWritePublic, setCanWritePublic] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(enabled);
+  const [generation, setGeneration] = useState(0);
   const loadedLibrariesRef = useRef(loadedLibraries);
   loadedLibrariesRef.current = loadedLibraries;
+  const reload = useCallback(() => {
+    setLoadedLibraries({ private: false, public: false });
+    setGeneration((value) => value + 1);
+  }, []);
 
   useEffect(() => {
     if (!enabled) {
@@ -185,7 +192,16 @@ export function useKnowledgeTree(
     return () => {
       cancelled = true;
     };
-  }, [enabled, library, treeUrl]);
+  }, [enabled, library, treeUrl, generation]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onReload = () => reload();
+    window.addEventListener(KNOWLEDGE_TREE_RELOAD_EVENT, onReload);
+    return () => {
+      window.removeEventListener(KNOWLEDGE_TREE_RELOAD_EVENT, onReload);
+    };
+  }, [reload]);
 
   return {
     tree: privateTree,
@@ -195,5 +211,6 @@ export function useKnowledgeTree(
     error,
     loading,
     loadedLibraries,
+    reload,
   };
 }

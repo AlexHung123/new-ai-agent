@@ -15,6 +15,7 @@ const PROTECTED_ROUTES = [
   '/api/wcms-content',
   '/api/knowledge',
   '/api/studio',
+  '/api/suggestions',
 ];
 
 export async function middleware(request: NextRequest) {

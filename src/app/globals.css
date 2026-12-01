@@ -1332,6 +1332,45 @@
   color: var(--wiki-muted, #64748b);
 }
 
+
+.writing-knowledge-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.15rem 0 0.35rem;
+  padding: 0.4rem 0.3rem 0.45rem;
+  border: 1px solid var(--wiki-border);
+  border-radius: 0.6rem;
+  background: var(--wiki-surface-secondary);
+}
+
+.writing-knowledge-notes-heading {
+  margin: 0;
+  padding: 0 0.3rem 0.1rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wiki-text-secondary);
+}
+
+.writing-knowledge-promote {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: var(--wiki-primary);
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.15rem 0.3rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.writing-knowledge-promote:hover {
+  background: var(--wiki-primary-soft);
+}
+
 .composer-input-wrap {
   position: relative;
   width: 100%;
@@ -3933,4 +3972,155 @@ body:has(.html-close-itms) .document-preview-tabs {
   padding: 0.5rem 0.65rem;
   font: inherit;
   font-size: 0.88rem;
+}
+
+.citation-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  margin: 0 0.12rem;
+  padding: 0 0.28rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--wiki-primary-soft);
+  color: var(--wiki-primary);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.12em;
+  cursor: pointer;
+}
+
+.citation-pill:hover {
+  background: color-mix(in srgb, var(--wiki-primary) 22%, transparent);
+}
+
+.citation-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: color-mix(in srgb, #0f172a 45%, transparent);
+}
+
+.citation-dialog {
+  width: min(40rem, 100%);
+  max-height: min(80vh, 40rem);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem 1.15rem;
+  border-radius: 0.9rem;
+  background: var(--wiki-surface);
+  color: var(--wiki-text);
+  box-shadow: var(--wiki-shadow);
+}
+
+.citation-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.citation-dialog-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.citation-dialog-path,
+.citation-dialog-status {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  color: var(--wiki-text-secondary);
+}
+
+.citation-dialog-close {
+  border: 0;
+  background: transparent;
+  color: var(--wiki-text-secondary);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.citation-dialog-passage {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.suggested-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0.15rem 0 0.5rem;
+}
+
+.suggested-questions-heading {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--wiki-text-secondary);
+}
+
+.suggested-questions-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.suggested-question {
+  max-width: 100%;
+  text-align: left;
+  border: 1px solid var(--wiki-border);
+  background: var(--wiki-surface);
+  color: var(--wiki-text);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.suggested-question:hover:not(:disabled) {
+  border-color: var(--wiki-border-hover);
+  background: var(--wiki-surface-secondary);
+}
+
+.suggested-question:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.save-to-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.save-to-note:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wiki-border) 55%, transparent);
+}
+
+.save-to-note:disabled {
+  opacity: 0.6;
+  cursor: default;
 }

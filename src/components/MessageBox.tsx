@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import Markdown, { MarkdownToJSX } from 'markdown-to-jsx';
 import Copy from './MessageActions/Copy';
 import Rewrite from './MessageActions/Rewrite';
@@ -14,6 +14,16 @@ import { useChat, Section } from '@/lib/hooks/useChat';
 import { findDisplayFocusMode, isKnowledgeFocusMode } from '@/lib/agents';
 import { parseHtmlPageIds } from '@/lib/html/pageLink';
 import { ImagePreview } from './AttachImageControls';
+import CitationPill from './CitationPill';
+import CitationPassageDialog from './CitationPassageDialog';
+import SuggestedQuestions from './SuggestedQuestions';
+import SaveToNote from './SaveToNote';
+import {
+  injectCitationMarkup,
+  resolveCitations,
+  type CitationRef,
+} from '@/lib/chat/citations';
+import { parseKnowledgePins } from '@/lib/knowledge/library';
 
 const ThinkTagProcessor = ({
   children,
@@ -38,13 +48,27 @@ function formatMessageTime(value: Date | string | undefined): string {
 }
 
 const MemoizedMessageContent = memo(
-  ({ content, thinkingEnded }: { content: string; thinkingEnded: boolean }) => {
+  ({
+    content,
+    thinkingEnded,
+    onOpenCitation,
+  }: {
+    content: string;
+    thinkingEnded: boolean;
+    onOpenCitation?: (n: number) => void;
+  }) => {
     const markdownOverrides: MarkdownToJSX.Options = {
       overrides: {
         think: {
           component: ThinkTagProcessor,
           props: {
             thinkingEnded: thinkingEnded,
+          },
+        },
+        citation: {
+          component: CitationPill,
+          props: {
+            onOpen: onOpenCitation,
           },
         },
       },
@@ -55,14 +79,15 @@ const MemoizedMessageContent = memo(
         className="content markdown"
         options={markdownOverrides}
       >
-        {content}
+        {injectCitationMarkup(content)}
       </Markdown>
     );
   },
   (prevProps, nextProps) => {
     return (
       prevProps.content === nextProps.content &&
-      prevProps.thinkingEnded === nextProps.thinkingEnded
+      prevProps.thinkingEnded === nextProps.thinkingEnded &&
+      prevProps.onOpenCitation === nextProps.onOpenCitation
     );
   },
 );
@@ -84,11 +109,30 @@ const MessageBox = memo(
   }) => {
     const parsedMessage = section.parsedAssistantMessage || '';
     const thinkingEnded = section.thinkingEnded;
-    const { agentProcess, focusMode } = useChat();
+    const { agentProcess, focusMode, knowledgeFolder, sendMessage } = useChat();
     const { openHtmlPage } = useRightPanel();
     const htmlPageIds = parseHtmlPageIds(parsedMessage);
     const timestamp = formatMessageTime(section.userMessage.createdAt);
     const hideRewrite = findDisplayFocusMode(focusMode)?.kind === 'tool';
+    const pins = useMemo(
+      () => parseKnowledgePins(knowledgeFolder),
+      [knowledgeFolder],
+    );
+    const citations = useMemo(
+      () =>
+        resolveCitations(
+          parsedMessage,
+          section.sourceMessage?.sources || [],
+          pins,
+        ),
+      [parsedMessage, section.sourceMessage, pins],
+    );
+    const [openCitation, setOpenCitation] = useState<CitationRef | null>(null);
+    const noteContent = (
+      section.speechMessage ||
+      section.assistantMessage?.content ||
+      ''
+    ).trim();
 
     return (
       <div
@@ -150,6 +194,10 @@ const MessageBox = memo(
                   <MemoizedMessageContent
                     content={parsedMessage}
                     thinkingEnded={thinkingEnded}
+                    onOpenCitation={(n) => {
+                      const ref = citations.get(n);
+                      if (ref) setOpenCitation(ref);
+                    }}
                   />
                   {htmlPageIds.map((pageId) =>
                     isKnowledgeFocusMode(focusMode) ? (
@@ -183,6 +231,7 @@ const MessageBox = memo(
                           )}
                       </div>
                       <div className="flex flex-row items-center space-x-1">
+                        <SaveToNote content={noteContent} />
                         <Copy
                           initialMessage={section.assistantMessage.content}
                           section={section}
@@ -190,6 +239,12 @@ const MessageBox = memo(
                       </div>
                     </div>
                   )}
+                  {isLast && !loading && section.suggestions?.length ? (
+                    <SuggestedQuestions
+                      questions={section.suggestions}
+                      onSelect={(question) => sendMessage(question)}
+                    />
+                  ) : null}
                 </>
               )}
 
@@ -198,6 +253,12 @@ const MessageBox = memo(
               ) : null}
             </div>
           </div>
+        ) : null}
+        {openCitation ? (
+          <CitationPassageDialog
+            citation={openCitation}
+            onClose={() => setOpenCitation(null)}
+          />
         ) : null}
       </div>
     );
