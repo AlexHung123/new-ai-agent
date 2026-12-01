@@ -155,6 +155,24 @@ describe('getStudioItemContent', () => {
     expect(new TextDecoder().decode(result.bytes)).toBe(html);
     expect(result.contentType).toMatch(/text\/html/);
   });
+
+  it('returns image bytes and image/png content type', async () => {
+    const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const fetchFn = vi.fn(async () => {
+      return new Response(png, {
+        status: 200,
+        headers: { 'Content-Type': 'image/png' },
+      });
+    });
+    const result = await getStudioItemContent(
+      '1',
+      'item1',
+      {},
+      { fetch: fetchFn, config },
+    );
+    expect(result.contentType).toMatch(/image\/png/);
+    expect(result.bytes).toEqual(png);
+  });
 });
 
 describe('stripStudioItem', () => {

@@ -5,6 +5,7 @@ export const STUDIO_UNAVAILABLE_MESSAGE = 'Studio is unavailable.';
 
 export const STUDIO_TYPES = [
   'infographic',
+  'html_poster',
   'mind_map',
   'quiz',
   'slides',
@@ -14,7 +15,8 @@ export const STUDIO_TYPES = [
   'flashcards',
 ] as const;
 export type StudioType = (typeof STUDIO_TYPES)[number];
-export const STUDIO_PHASE1_TYPES = ['infographic'] as const;
+export const STUDIO_PHASE1_TYPES = ['infographic', 'html_poster'] as const;
+export type StudioPhase1Type = (typeof STUDIO_PHASE1_TYPES)[number];
 
 export type StudioPin = { library: 'private' | 'public'; path: string };
 

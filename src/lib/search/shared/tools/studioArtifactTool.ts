@@ -29,7 +29,7 @@ export function createStudioArtifactTool(
       'Create a Studio artifact from the current pinned Knowledge folders. Pass type, optional title, and optional instruction only. The host injects pins and user. Tell the user the item will appear in Studio. Do not paste HTML.',
     parameters: Type.Object({
       type: Type.String({
-        description: 'Studio artifact type. Phase 1 supports infographic.',
+        description: 'Studio artifact type. Phase 1 supports infographic (PNG) and html_poster (HTML).',
       }),
       title: Type.Optional(
         Type.String({ description: 'Short title for the artifact' }),

@@ -48,10 +48,15 @@ describe('studio UI contracts', () => {
 
   it('disables Infographic while a job is queued or running', () => {
     const rail = readSrc('../../components/studio/StudioRail.tsx');
-    expect(rail).toMatch(/infographicBusy/);
+    const buttons = readSrc('../../components/studio/StudioTypeButtons.tsx');
+    expect(rail).toMatch(/typeBusy/);
     expect(rail).toMatch(/status === ['"]queued['"]/);
     expect(rail).toMatch(/status === ['"]running['"]/);
-    expect(rail).toMatch(/disabled=\{!hasPins \|\| infographicBusy/);
+    expect(rail).toMatch(/busyTypes=\{\{/);
+    expect(buttons).toMatch(/onCreate\('infographic'\)/);
+    expect(buttons).toMatch(/onCreate\('html_poster'\)/);
+    expect(buttons).toMatch(/HTML poster/);
+    expect(buttons).toMatch(/busyTypes\?\.infographic/);
   });
 
   it('FILES header has a Studio recovery control', () => {
@@ -67,6 +72,12 @@ describe('studio UI contracts', () => {
     expect(embed).toMatch(/allow-scripts/);
     expect(embed).not.toMatch(/\/api\/knowledge\/files\//);
     expect(embed).not.toMatch(/html-pages/);
+    const preview = readSrc('../../components/studio/StudioItemPreview.tsx');
+    expect(preview).toMatch(/<img/);
+    expect(preview).toMatch(/isStudioImageItem/);
+    expect(preview).toMatch(/StudioHtmlEmbed/);
+    const rail = readSrc('../../components/studio/StudioRail.tsx');
+    expect(rail).toMatch(/StudioItemPreview/);
   });
 
   it('WritingPreviewPanel branches on kind studio', () => {
@@ -79,6 +90,12 @@ describe('studio UI contracts', () => {
     const skill = readSrc('./skills/infographic/SKILL.md');
     expect(skill).not.toMatch(/poster_save/);
     expect(skill).toMatch(/self-contained HTML/i);
+  });
+
+  it('Phase 1 types are infographic and html_poster', () => {
+    const types = readSrc('./types.ts');
+    expect(types).toMatch(/STUDIO_PHASE1_TYPES = \['infographic', 'html_poster'\]/);
+    expect(types).toMatch(/'html_poster'/);
   });
 
   it('keeps Plus and omits Share', () => {

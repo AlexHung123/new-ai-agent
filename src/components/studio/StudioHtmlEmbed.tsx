@@ -58,7 +58,7 @@ export function StudioHtmlEmbed({
             Back
           </button>
         ) : null}
-        <span className="studio-html-embed-label">Infographic</span>
+        <span className="studio-html-embed-label">HTML poster</span>
         <button
           type="button"
           className="studio-html-embed-download"
@@ -73,7 +73,7 @@ export function StudioHtmlEmbed({
       ) : html ? (
         <iframe
           className="studio-html-embed-frame"
-          title="Studio infographic"
+          title="Studio HTML poster"
           sandbox="allow-scripts"
           srcDoc={html}
         />

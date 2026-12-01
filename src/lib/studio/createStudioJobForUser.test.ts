@@ -115,6 +115,26 @@ describe('createStudioJobForUser', () => {
     expect(createJob).not.toHaveBeenCalled();
   });
 
+  it('accepts html_poster as a Phase 1 type', async () => {
+    const createJob = vi.fn(async () => ({ job: { ...job, type: 'html_poster' as const } }));
+    const result = await createStudioJobForUser({
+      userId: '1',
+      chatId: 'c1',
+      body: { type: 'html_poster' },
+      loadChat: async () => chat,
+      createJob,
+    });
+    expect(result.job.type).toBe('html_poster');
+    expect(createJob).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({
+        type: 'html_poster',
+        chatId: 'c1',
+        pins: [{ library: 'private', path: 'notes' }],
+      }),
+    );
+  });
+
   it('uses chat knowledgeFolder pins on the happy path', async () => {
     const createJob = vi.fn(async () => ({ job }));
     const result = await createStudioJobForUser({

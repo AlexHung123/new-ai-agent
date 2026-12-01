@@ -285,4 +285,25 @@ describe('studio items routes', () => {
       download: false,
     });
   });
+
+  it('GET content returns image bytes', async () => {
+    const png = new Uint8Array([137, 80, 78, 71]);
+    getStudioItemContent.mockResolvedValue({
+      bytes: png,
+      contentType: 'image/png',
+      headers: new Headers({
+        'Content-Type': 'image/png',
+        'X-Content-Type-Options': 'nosniff',
+      }),
+    });
+    const res = await GET_CONTENT(
+      req('http://localhost/itms/ai/api/studio/items/item1/content', {
+        userId: '1',
+      }),
+      { params: Promise.resolve({ id: 'item1' }) },
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toMatch(/image\/png/);
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(png);
+  });
 });

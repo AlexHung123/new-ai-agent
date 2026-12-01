@@ -5,9 +5,10 @@ import { useChat } from '@/lib/hooks/useChat';
 import { studioTabId } from '@/lib/chat/writingPreviewTabs';
 import { parseKnowledgePins } from '@/lib/knowledge/library';
 import { getAuthHeaders } from '@/lib/utils/auth';
-import type { StudioItem } from '@/lib/studio/types';
+import type { StudioItem, StudioPhase1Type } from '@/lib/studio/types';
+import { STUDIO_PHASE1_TYPES } from '@/lib/studio/types';
 import { useRightPanel } from '../RightPanelContext';
-import { StudioHtmlEmbed } from './StudioHtmlEmbed';
+import { StudioItemPreview, isStudioImageItem } from './StudioItemPreview';
 import { StudioItemList } from './StudioItemList';
 import { StudioTypeButtons } from './StudioTypeButtons';
 
@@ -29,13 +30,14 @@ export default function StudioRail() {
   const hasPins = pins.length > 0;
   const studioItemId =
     previewTabs.find((tab) => tab.id === studioTabId())?.studioItemId ?? null;
-  const infographicBusy = studioItems.some(
-    (item) =>
-      item.type === 'infographic' &&
-      (item.status === 'queued' || item.status === 'running'),
-  );
+  const typeBusy = (type: StudioPhase1Type) =>
+    studioItems.some(
+      (item) =>
+        item.type === type &&
+        (item.status === 'queued' || item.status === 'running'),
+    );
 
-  const createJob = async (type: 'infographic', previousItemId?: string) => {
+  const createJob = async (type: StudioPhase1Type, previousItemId?: string) => {
     if (!chatId || !hasPins) return;
     setCreating(true);
     setActionError(null);
@@ -80,7 +82,9 @@ export default function StudioRail() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${item.title || item.id}.html`;
+      a.download = isStudioImageItem(item)
+        ? `${item.title || item.id}.png`
+        : `${item.title || item.id}.html`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (error) {
@@ -110,7 +114,11 @@ export default function StudioRail() {
   if (studioItemId) {
     return (
       <div className="studio-rail">
-        <StudioHtmlEmbed itemId={studioItemId} onBack={() => setStudioItemId(null)} />
+        <StudioItemPreview
+          itemId={studioItemId}
+          item={studioItems.find((row) => row.id === studioItemId) ?? null}
+          onBack={() => setStudioItemId(null)}
+        />
       </div>
     );
   }
@@ -120,8 +128,12 @@ export default function StudioRail() {
       <h2 className="studio-rail-title">Studio</h2>
       {!hasPins ? <p className="studio-rail-empty">{EMPTY_PINS_COPY}</p> : null}
       <StudioTypeButtons
-        disabled={!hasPins || infographicBusy}
+        disabled={!hasPins}
         creating={creating}
+        busyTypes={{
+          infographic: typeBusy('infographic'),
+          html_poster: typeBusy('html_poster'),
+        }}
         onCreate={(type) => void createJob(type)}
       />
       {studioItemsError ? (
@@ -133,7 +145,11 @@ export default function StudioRail() {
         onOpen={(item) => setStudioItemId(item.id)}
         onDownload={(item) => void downloadItem(item)}
         onDelete={(item) => void deleteItem(item)}
-        onRegenerate={(item) => void createJob('infographic', item.id)}
+        onRegenerate={(item) => {
+          if ((STUDIO_PHASE1_TYPES as readonly string[]).includes(item.type)) {
+            void createJob(item.type as StudioPhase1Type, item.id);
+          }
+        }}
       />
     </div>
   );

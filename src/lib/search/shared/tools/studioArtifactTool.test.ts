@@ -155,4 +155,45 @@ describe('createStudioArtifactTool execute', () => {
     });
     expect(textOf(result)).not.toMatch(/fetch\(/);
   });
+
+  it('accepts html_poster', async () => {
+    const createJob = vi.fn(async () => ({
+      job: {
+        id: 'job_2',
+        type: 'html_poster' as const,
+        status: 'queued' as const,
+        item_id: 'item_2',
+        chat_id: 'c1',
+        created_at: '2026-11-30T00:00:00Z',
+      },
+    }));
+    const tool = createStudioArtifactTool({
+      createJob,
+      isEnabled: () => true,
+    });
+    const result = await runWithWritingTurn(
+      {
+        userId: '1',
+        chatId: 'c1',
+        pin: 'notes',
+        mentionedDocuments: [],
+        tree: null,
+        scopes: [{ path: 'notes', library: 'private' }],
+      },
+      () => tool.execute('t1', { type: 'html_poster' }),
+    );
+    expect(createJob).toHaveBeenCalledWith({
+      userId: '1',
+      chatId: 'c1',
+      body: {
+        type: 'html_poster',
+        pins: [{ library: 'private', path: 'notes' }],
+      },
+    });
+    expect(result.details).toMatchObject({
+      ok: true,
+      jobId: 'job_2',
+      itemId: 'item_2',
+    });
+  });
 });
