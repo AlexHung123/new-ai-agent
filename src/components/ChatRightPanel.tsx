@@ -10,8 +10,11 @@ import WritingPreviewPanel from './WritingPreviewPanel';
 
 export default function ChatRightPanel() {
   const { focusMode } = useChat();
-  const { enabled, open } = useRightPanel();
-  const { panelRef, isResizing, separatorProps, width } = useRightPanelResize();
+  const { enabled, open, previewTabs, activePreviewTabId } = useRightPanel();
+  const studio =
+    previewTabs.find((tab) => tab.id === activePreviewTabId)?.kind === 'studio';
+  const { panelRef, isResizing, separatorProps, width } =
+    useRightPanelResize(studio);
 
   if (!enabled || !usesRightPanel(focusMode)) return null;
 
