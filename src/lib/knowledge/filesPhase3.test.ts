@@ -7,11 +7,14 @@ function readSrc(...parts: string[]): string {
 }
 
 describe('FILES phase 3 controls', () => {
-  it('uses checkboxes to scope chat and Studio pins', () => {
+  it('pins sources by clicking a row, without a second checkbox model', () => {
     const files = readSrc('../../components/WritingKnowledgeFiles.tsx');
-    expect(files).toMatch(/type="checkbox"/);
-    expect(files).toMatch(/Use \$\{label\} as source/);
+    expect(files).not.toMatch(/type="checkbox"/);
+    expect(files).not.toMatch(/writing-knowledge-check/);
+    expect(files).not.toMatch(/SourceCheckbox/);
     expect(files).toMatch(/onSelectFolder\(library, child\.path\)/);
+    expect(files).toMatch(/writing-knowledge-item\$\{activePins\.has\(pin\)/);
+    expect(files).toMatch(/onSelectFolder\('private', note\.path\)/);
   });
 
   it('offers source Rename and Remove actions', () => {

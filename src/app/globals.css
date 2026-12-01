@@ -4475,16 +4475,6 @@ body:has(.html-close-itms) .document-preview-tabs {
   opacity: 0.6;
   cursor: default;
 }
-
-.writing-knowledge-check {
-  flex: 0 0 auto;
-  width: 0.85rem;
-  height: 0.85rem;
-  margin: 0 0.15rem 0 0;
-  accent-color: var(--wiki-primary);
-  cursor: pointer;
-}
-
 .writing-knowledge-source-menu {
   position: relative;
   flex: 0 0 auto;

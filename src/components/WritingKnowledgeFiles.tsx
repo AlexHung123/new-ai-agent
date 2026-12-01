@@ -53,29 +53,6 @@ function dirPaths(
   return out;
 }
 
-
-function SourceCheckbox({
-  label,
-  checked,
-  onToggle,
-}: {
-  label: string;
-  checked: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <input
-      type="checkbox"
-      className="writing-knowledge-check"
-      checked={checked}
-      aria-label={`Use ${label} as source`}
-      title="Use as source for chat and Studio"
-      onChange={() => onToggle()}
-      onClick={(event) => event.stopPropagation()}
-    />
-  );
-}
-
 function TreeRows({
   node,
   library,
@@ -134,11 +111,6 @@ function TreeRows({
                 ) : (
                   <span className="writing-knowledge-toggle-spacer" />
                 )}
-                <SourceCheckbox
-                  label={label}
-                  checked={activePins.has(pin)}
-                  onToggle={() => onSelectFolder(library, child.path)}
-                />
                 <button
                   type="button"
                   className={`writing-knowledge-item${activePins.has(pin) ? ' is-active' : ''}`}
@@ -206,13 +178,6 @@ function TreeRows({
           <li key={pin || child.name}>
             <div className="writing-knowledge-row">
               <span className="writing-knowledge-toggle-spacer" />
-              <SourceCheckbox
-                label={label}
-                checked={activePins.has(pin)}
-                onToggle={() => {
-                  if (child.path) onSelectFolder(library, child.path);
-                }}
-              />
               <button
                 type="button"
                 className={`writing-knowledge-item${activePins.has(pin) ? ' is-active' : ''}`}
@@ -463,11 +428,6 @@ export default function WritingKnowledgeFiles() {
               return (
                 <li key={pin}>
                   <div className="writing-knowledge-row">
-                    <SourceCheckbox
-                      label={label}
-                      checked={pinned}
-                      onToggle={() => onSelectFolder('private', note.path)}
-                    />
                     <button
                       type="button"
                       className={`writing-knowledge-item${pinned ? ' is-active' : ''}`}
