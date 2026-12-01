@@ -23,6 +23,7 @@ COPY prisma ./prisma
 RUN mkdir -p /home/aiagent/data
 COPY data/documents ./data/documents
 COPY data/prompts ./data/prompts
+COPY skills ./skills
 
 RUN npx prisma generate
 RUN npm run build
@@ -47,6 +48,7 @@ COPY --from=builder /home/aiagent/data ./data
 COPY --from=builder /home/aiagent/src/generated/prisma ./src/generated/prisma
 COPY drizzle ./drizzle
 COPY prisma ./prisma
+COPY skills ./skills
 
 COPY entrypoint.sh ./entrypoint.sh
 RUN chmod +x ./entrypoint.sh

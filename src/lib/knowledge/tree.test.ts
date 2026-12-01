@@ -12,8 +12,11 @@ import {
   flattenVisibleKnowledgeNodes,
   isStructuredKnowledgeNode,
   latestCreatedAt,
+  nextPathAfterDelete,
   nodeAtPath,
   parentKnowledgePath,
+  pathIsInsideDeleted,
+  removeNodeAtPath,
   resolveSearchHitDisplay,
   searchHitDisplayTitle,
   structuredIndexFile,
@@ -184,6 +187,43 @@ describe('tree walk', () => {
     expect(searchHitDisplayTitle({ file: 'qmd://markdown/missing.md' })).toBe(
       'qmd://markdown/missing.md',
     );
+  });
+
+  it('drops a file node and keeps empty parent folders', () => {
+    const next = removeNodeAtPath(tree, 'contracts/2024/report.pdf');
+    expect(nodeAtPath(next, 'contracts/2024/report.pdf')).toBeNull();
+    expect(nodeAtPath(next, 'contracts/2024')?.type).toBe('dir');
+    expect(nodeAtPath(next, 'contracts')?.type).toBe('dir');
+    expect(nodeAtPath(tree, 'contracts/2024/report.pdf')?.file?.id).toBe(
+      'file-1',
+    );
+  });
+
+  it('drops a folder and its children while leaving the parent', () => {
+    const next = removeNodeAtPath(tree, 'contracts/2024');
+    expect(nodeAtPath(next, 'contracts/2024')).toBeNull();
+    expect(nodeAtPath(next, 'contracts/2024/report.pdf')).toBeNull();
+    expect(nodeAtPath(next, 'contracts')?.type).toBe('dir');
+    expect(removeNodeAtPath(tree, '').path).toBe('');
+    expect(nodeAtPath(removeNodeAtPath(tree, ''), 'contracts')).toBeTruthy();
+  });
+
+  it('treats a deleted folder as covering itself and descendants', () => {
+    expect(
+      pathIsInsideDeleted('contracts/2024/report.pdf', 'contracts/2024'),
+    ).toBe(true);
+    expect(pathIsInsideDeleted('contracts/2024', 'contracts/2024')).toBe(true);
+    expect(pathIsInsideDeleted('contracts', 'contracts/2024')).toBe(false);
+    expect(pathIsInsideDeleted('contracts/2025', 'contracts/2024')).toBe(false);
+    expect(
+      nextPathAfterDelete('contracts/2024/report.pdf', 'contracts/2024'),
+    ).toBe('contracts');
+    expect(nextPathAfterDelete('contracts/2024', 'contracts/2024')).toBe(
+      'contracts',
+    );
+    expect(nextPathAfterDelete('notes', 'contracts/2024')).toBe('notes');
+    expect(nextPathAfterDelete('notes/a', 'notes/a')).toBe('notes');
+    expect(nextPathAfterDelete('notes', 'notes')).toBe('');
   });
 });
 

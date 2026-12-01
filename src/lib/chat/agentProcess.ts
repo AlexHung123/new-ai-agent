@@ -29,6 +29,8 @@ const TOOL_LABELS: Record<string, string> = {
   guide_search: 'Search guide',
   html_get: 'Read HTML',
   html_set: 'Update HTML',
+  read_skill: 'Read skill',
+  poster_save: 'Save poster',
   create_studio_artifact: 'Create Studio artifact',
 };
 

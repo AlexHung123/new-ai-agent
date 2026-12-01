@@ -48,6 +48,22 @@ export function readAgentSkill(name: string): AgentSkill | null {
   return parsed;
 }
 
+const ASSET_REL_RE = /^[a-z0-9][a-z0-9./_-]*$/i;
+
+export function readSkillAsset(name: string, rel: string): string | null {
+  if (!isSafeSkillName(name) || !ASSET_REL_RE.test(rel) || rel.includes('..')) {
+    return null;
+  }
+  const abs = resolve(SKILLS_ROOT, name, rel);
+  const root = resolve(SKILLS_ROOT, name) + sep;
+  if (!abs.startsWith(root) || !existsSync(abs)) return null;
+  try {
+    return readFileSync(abs, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
 export function listAgentSkills(): AgentSkill[] {
   if (!existsSync(SKILLS_ROOT)) return [];
   let entries: string[];

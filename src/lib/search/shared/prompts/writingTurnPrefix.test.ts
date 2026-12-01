@@ -1,16 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const { isStudioEnabled } = vi.hoisted(() => ({
-  isStudioEnabled: vi.fn(() => false),
-}));
-
-vi.mock('@/lib/studio/config', async () => {
-  const actual = await vi.importActual<typeof import('@/lib/studio/config')>(
-    '@/lib/studio/config',
-  );
-  return { ...actual, isStudioEnabled };
-});
-
+import { describe, expect, it } from 'vitest';
 import {
   buildWritingUserPrompt,
   writingToolsForTurn,
@@ -32,23 +20,8 @@ const ctx: WritingTurnContext = {
 };
 
 const KNOWLEDGE_TOOLS = ['search', 'read', 'list'];
-const STUDIO_TOOLS = ['create_studio_artifact'];
-
-const publicPinCtx: WritingTurnContext = {
-  ...ctx,
-  pinLibrary: 'public',
-  mentionedDocuments: [],
-  scopes: [
-    {
-      path: 'spr',
-      library: 'public',
-    },
-  ],
-};
-
-beforeEach(() => {
-  isStudioEnabled.mockReturnValue(false);
-});
+const POSTER_TOOLS = ['read_skill', 'poster_save'];
+const WRITING_TOOLS = [...KNOWLEDGE_TOOLS, ...POSTER_TOOLS];
 
 describe('writingToolsForTurn', () => {
   it('binds no knowledge tools without a turn context', () => {
@@ -56,19 +29,31 @@ describe('writingToolsForTurn', () => {
   });
 
   it('exposes search, read, and list for a structured folder', () => {
-    expect(writingToolsForTurn(publicPinCtx)).toEqual(KNOWLEDGE_TOOLS);
+    expect(
+      writingToolsForTurn({
+        ...ctx,
+        pinLibrary: 'public',
+        mentionedDocuments: [],
+        scopes: [
+          {
+            path: 'spr',
+            library: 'public',
+          },
+        ],
+      }),
+    ).toEqual(WRITING_TOOLS);
   });
 
-  it('appends create_studio_artifact when Studio is enabled', () => {
-    isStudioEnabled.mockReturnValue(true);
-    expect(writingToolsForTurn(publicPinCtx)).toEqual([
-      ...KNOWLEDGE_TOOLS,
-      ...STUDIO_TOOLS,
-    ]);
-  });
-
-  it('does not append studio tool when Studio is disabled', () => {
-    expect(writingToolsForTurn(publicPinCtx)).toEqual(KNOWLEDGE_TOOLS);
+  it('binds poster tools even when nothing is pinned', () => {
+    expect(
+      writingToolsForTurn({
+        userId: '1',
+        pin: null,
+        scopes: [],
+        mentionedDocuments: [],
+        tree: null,
+      }),
+    ).toEqual(POSTER_TOOLS);
   });
 });
 
@@ -168,7 +153,7 @@ describe('buildWritingUserPrompt', () => {
     expect(prompt).not.toContain('structured folders with keyword search');
     expect(prompt).toContain('One search covers all pinned folders');
     expect(prompt).not.toContain('Never mix those modes in one query');
-    expect(writingToolsForTurn(mixed)).toEqual(KNOWLEDGE_TOOLS);
+    expect(writingToolsForTurn(mixed)).toEqual(WRITING_TOOLS);
   });
 
   it('does not bind knowledge tools when nothing is pinned or mentioned', () => {
@@ -180,7 +165,7 @@ describe('buildWritingUserPrompt', () => {
         mentionedDocuments: [],
         tree: null,
       }),
-    ).toEqual([]);
+    ).toEqual(POSTER_TOOLS);
   });
 
   it('binds search, read, and list when only folders are pinned', () => {
@@ -192,7 +177,7 @@ describe('buildWritingUserPrompt', () => {
         mentionedDocuments: [],
         scopes: [{ path: 'writing', library: 'private' }],
       }),
-    ).toEqual(KNOWLEDGE_TOOLS);
+    ).toEqual(WRITING_TOOLS);
   });
 
   it('binds search, read, and list for multiple structured folders', () => {
@@ -211,7 +196,7 @@ describe('buildWritingUserPrompt', () => {
         },
       ],
     };
-    expect(writingToolsForTurn(multiWiki)).toEqual(KNOWLEDGE_TOOLS);
+    expect(writingToolsForTurn(multiWiki)).toEqual(WRITING_TOOLS);
     expect(writingToolsForTurn(multiWiki)).not.toContain('fs_grep');
     expect(writingToolsForTurn(multiWiki)).not.toContain('grep');
     expect(writingToolsForTurn(multiWiki)).not.toContain('query');

@@ -10,13 +10,21 @@ import {
   isAllowedKnowledgeFilename,
 } from '@/lib/knowledge/filenames';
 import {
+  canDeleteKnowledgeNode,
+  deleteConfirmCopy,
+  deleteKnowledgeNode,
+} from '@/lib/knowledge/deleteNode';
+import {
   childrenAtPath,
   enclosingStructuredNode,
   fileCountInNode,
   fileTaskIds,
   isStructuredKnowledgeNode,
+  nextPathAfterDelete,
   nodeAtPath,
   parentKnowledgePath,
+  pathIsInsideDeleted,
+  removeNodeAtPath,
   resolveSearchHitDisplay,
   structuredIndexFile,
 } from '@/lib/knowledge/tree';
@@ -45,6 +53,7 @@ import { readLibraryTab, writeLibraryTab } from '@/lib/knowledge/libraryTab';
 import KnowledgeLibraryTabs from '@/components/KnowledgeLibraryTabs';
 import { getAuthBearerHeaders, getAuthHeaders } from '@/lib/utils/auth';
 import KnowledgeCreateFolderDialog from '@/components/KnowledgeCreateFolderDialog';
+import KnowledgeDeleteDialog from '@/components/KnowledgeDeleteDialog';
 import {
   createKnowledgeUploadId,
   uploadErrorMessage,
@@ -133,6 +142,11 @@ export default function KnowledgeFileManager() {
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewPath, setPreviewPath] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<KnowledgeTreeNode | null>(
+    null,
+  );
+  const [deletingPath, setDeletingPath] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadingRef = useRef(false);
   const startedAt = useRef<Record<string, number>>({});
@@ -305,6 +319,7 @@ export default function KnowledgeFileManager() {
     setPreviewError(null);
     setPreviewTitle(null);
     setPreviewLoading(false);
+    setPreviewPath(null);
   };
 
   const selectFolder = (
@@ -337,6 +352,7 @@ export default function KnowledgeFileManager() {
         file.id,
         knowledgeFolderDisplayName(enclosed.path, enclosed.name) ||
           file.original_filename,
+        file.inbox_relpath || enclosed.path,
       );
     }
   };
@@ -509,8 +525,9 @@ export default function KnowledgeFileManager() {
     }
   };
 
-  const onOpenFile = async (id: string, name?: string) => {
+  const onOpenFile = async (id: string, name?: string, path?: string) => {
     const filename = name || 'Preview';
+    setPreviewPath(path || null);
     setPreviewTitle(filename);
     setPreviewFilename(filename);
     setPreviewMarkdown(null);
@@ -567,10 +584,60 @@ export default function KnowledgeFileManager() {
   const onOpenHit = (hit: KnowledgeSearchHit) => {
     const resolved = resolveSearchHitDisplay(tree, hit);
     if (resolved.file) {
-      void onOpenFile(resolved.file.id, resolved.title);
+      void onOpenFile(
+        resolved.file.id,
+        resolved.title,
+        resolved.file.inbox_relpath || resolved.file.markdown_relpath,
+      );
       return;
     }
     clearPreview();
+  };
+
+  const requestDelete = (node: KnowledgeTreeNode) => {
+    if (
+      !canDeleteKnowledgeNode({
+        node,
+        library: currentLibrary,
+        canWritePublic,
+      })
+    ) {
+      return;
+    }
+    setPendingDelete(node);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete || deletingPath) return;
+    const node = pendingDelete;
+    setDeletingPath(node.path);
+    try {
+      const result = await deleteKnowledgeNode({
+        node,
+        library: currentLibrary,
+        headers: getAuthHeaders(),
+      });
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      const apply = (prev: KnowledgeTreeNode) =>
+        removeNodeAtPath(prev, node.path);
+      if (currentLibrary === 'public') setPublicTree(apply);
+      else setPrivateTree(apply);
+      if (previewPath && pathIsInsideDeleted(previewPath, node.path)) {
+        clearPreview();
+      }
+      const nextPath = nextPathAfterDelete(currentPath, node.path);
+      pathByLibraryRef.current[currentLibrary] = nextPath;
+      setCurrentPath(nextPath);
+      setPendingDelete(null);
+      void loadTree(currentLibrary);
+    } catch {
+      toast.error('Could not delete this item');
+    } finally {
+      setDeletingPath(null);
+    }
   };
 
   const runSearch = async (event: FormEvent) => {
@@ -711,10 +778,13 @@ export default function KnowledgeFileManager() {
       uploads={listingUploads}
       onOpenDir={selectFolder}
       onOpenStructured={openStructured}
-      onOpenFile={(id, name) => void onOpenFile(id, name)}
+      onOpenFile={(id, name, path) => void onOpenFile(id, name, path)}
       onOpenHit={onOpenHit}
       onDownload={(file) => void onDownload(file)}
+      onDelete={requestDelete}
       onDropFiles={(files) => void uploadFiles(listingPath, files)}
+      canDelete={!publicWriteBlocked}
+      deletingPath={deletingPath}
     />
   );
 
@@ -833,6 +903,15 @@ export default function KnowledgeFileManager() {
           <div className="knowledge-detail-main">{listing}</div>
         </section>
       </div>
+      <KnowledgeDeleteDialog
+        open={pendingDelete != null}
+        copy={pendingDelete ? deleteConfirmCopy(pendingDelete) : ''}
+        busy={deletingPath != null}
+        onClose={() => {
+          if (!deletingPath) setPendingDelete(null);
+        }}
+        onConfirm={() => void confirmDelete()}
+      />
       <KnowledgePreview
         markdown={previewMarkdown}
         file={previewFile}

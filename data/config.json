@@ -43,7 +43,7 @@
       "connectionString": "postgresql://postgres:pass1234@192.168.1.83:5432/limesurveydb"
     },
     "secondary": {
-      "connectionString": "postgresql://postgres:pass1234@192.168.1.10:5432/itmsdb"
+      "connectionString": "postgresql://postgres:pass1234@192.168.56.150:5432/itmsdb"
     },
     "agent": {
       "connectionString": "postgresql://itmsagent:P%40ssw0rd1234@192.168.56.150:5432/itmsagentdb"
@@ -74,5 +74,8 @@
   },
   "voice": {
     "typoSummaryInstruction": "help me to find out all the typo, mistakes and correct it, and then summarize it"
+  },
+  "dochub": {
+    "baseUrl": "http://192.168.1.56:8787"
   }
 }

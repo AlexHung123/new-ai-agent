@@ -6,7 +6,7 @@ function readSrc(...parts: string[]): string {
   return readFileSync(path.join(__dirname, ...parts), 'utf8');
 }
 
-describe('HTML explainer feature removed', () => {
+describe('HTML pages and infographic poster wiring', () => {
   it('does not mount a Documents pill or HTML skill hint on the composer', () => {
     const empty = readSrc('../../components/EmptyChat.tsx');
     const input = readSrc('../../components/MessageInput.tsx');
@@ -47,34 +47,36 @@ describe('HTML explainer feature removed', () => {
     expect(embed).toMatch(/Download/);
   });
 
-  it('does not register read_skill or am_render on writing or document templates', () => {
+  it('registers read_skill and poster_save on writing, not document', () => {
     const ctx = readSrc('../search/shared/agent/getSharedAgentContext.ts');
-    expect(ctx).not.toMatch(/createReadSkillTool/);
+    expect(ctx).toMatch(/createReadSkillTool/);
+    expect(ctx).toMatch(/createPosterSaveTool/);
     expect(ctx).not.toMatch(/createAmRenderTool/);
     expect(ctx).toMatch(/tools: \['fs_ls', 'fs_read', 'fs_grep', 'fs_find'\]/);
     expect(ctx).toMatch(
-      /tools: \['search', 'read', 'list'\]/,
+      /tools: \['search', 'read', 'list', 'read_skill', 'poster_save'\]/,
     );
-    expect(ctx).toMatch(/SHARED_AGENT_CONTEXT_REV = 21/);
-    expect(ctx).toMatch(/createStudioArtifactTool/);
+    expect(ctx).toMatch(/SHARED_AGENT_CONTEXT_REV = 22/);
     expect(ctx).toMatch(/'html-agent-template'/);
     expect(ctx).toMatch(/tools: \['html_get', 'html_set'\]/);
   });
 
-  it('does not expose am_render on Writing or Document turns', () => {
+  it('exposes poster tools on Writing turns and not Document', () => {
     const writing = readSrc('../search/shared/prompts/writingTurnPrefix.ts');
     const writingAgent = readSrc('../search/writingAgent.ts');
     const document = readSrc('../search/documentAgent.ts');
-    expect(writing).not.toMatch(/AM_RENDER_TOOL|READ_SKILL_TOOL|am_render|read_skill/);
+    expect(writing).toMatch(/read_skill/);
+    expect(writing).toMatch(/poster_save/);
+    expect(writing).not.toMatch(/am_render/);
     expect(writingAgent).not.toMatch(/bindTurnHtmlTool/);
-    expect(document).not.toMatch(/AM_RENDER_TOOL|am_render|read_skill/);
+    expect(document).not.toMatch(/AM_RENDER_TOOL|am_render|read_skill|poster_save/);
     expect(document).not.toMatch(/bindTurnHtmlTool/);
   });
 
-  it('does not ship skills/ or vendor/answer-me-with-html in the Docker image', () => {
+  it('ships skills/ in the Docker image and does not ship answer-me-with-html', () => {
     for (const name of ['Dockerfile', 'Dockerfile.slim']) {
       const docker = readFileSync(path.join(process.cwd(), name), 'utf8');
-      expect(docker, name).not.toMatch(/COPY skills \.\/skills/);
+      expect(docker, name).toMatch(/COPY skills \.\/skills/);
       expect(docker, name).not.toMatch(/COPY vendor \.\/vendor/);
       expect(docker, name).not.toMatch(/answer-me-with-html/);
     }

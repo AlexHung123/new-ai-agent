@@ -19,6 +19,7 @@ COPY drizzle ./drizzle
 RUN mkdir -p /home/aiagent/data
 COPY data/documents ./data/documents
 COPY data/prompts ./data/prompts
+COPY skills ./skills
 RUN npm run build
 
 FROM node:24.5.0-slim
@@ -32,6 +33,7 @@ COPY --from=builder /home/aiagent/.next/standalone ./
 COPY --from=builder /home/aiagent/node_modules/@firecrawl ./node_modules/@firecrawl
 COPY --from=builder /home/aiagent/data ./data
 COPY drizzle ./drizzle
+COPY skills ./skills
 
 EXPOSE 3000
 

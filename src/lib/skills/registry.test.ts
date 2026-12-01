@@ -4,15 +4,24 @@ import {
   formatSkillsCatalog,
   listAgentSkills,
   readAgentSkill,
+  readSkillAsset,
   withSkillsCatalog,
 } from './registry';
 
 describe('skill registry', () => {
-  it('does not ship an html-explainer skill', () => {
+  it('ships infographic-poster and not html-explainer', () => {
     const skills = listAgentSkills();
-    expect(skills.find((s) => s.name === 'html-explainer')).toBeUndefined();
+    expect(skills.map((s) => s.name)).toEqual(['infographic-poster']);
+    expect(formatSkillsCatalog()).toMatch(/infographic-poster/);
+    expect(formatSkillsCatalog()).toMatch(/read_skill/);
     expect(formatSkillsCatalog()).not.toMatch(/html-explainer/);
-    expect(formatSkillsCatalog()).not.toMatch(/visual explainer/i);
+    const skill = readAgentSkill('infographic-poster');
+    expect(skill?.content).toMatch(/poster_save/);
+    expect(skill?.content).not.toMatch(/render_poster\.js/);
+    expect(skill?.content).not.toMatch(/CHROME_PATH/);
+    expect(withSkillsCatalog('You are a writing assistant.')).toMatch(
+      /infographic-poster/,
+    );
   });
 
   it('rejects unknown names and path traversal', () => {
@@ -20,12 +29,9 @@ describe('skill registry', () => {
     expect(readAgentSkill('../etc/passwd')).toBeNull();
     expect(readAgentSkill('html-explainer/../html-explainer')).toBeNull();
     expect(readAgentSkill('')).toBeNull();
-  });
-
-  it('returns an empty catalog when no skills are installed', () => {
-    expect(formatSkillsCatalog()).toBe('');
-    expect(withSkillsCatalog('You are a writing assistant.')).toBe(
-      'You are a writing assistant.',
+    expect(readSkillAsset('infographic-poster', '../registry.ts')).toBeNull();
+    expect(readSkillAsset('infographic-poster', 'assets/poster-template.html')).toMatch(
+      /REPLACE:/,
     );
   });
 

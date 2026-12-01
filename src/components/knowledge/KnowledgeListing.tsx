@@ -30,6 +30,30 @@ function parseClass(label: ReturnType<typeof parseLabel> | string): string {
   return 'knowledge-parse';
 }
 
+function DeleteButton({
+  item,
+  canDelete,
+  deletingPath,
+  onDelete,
+}: {
+  item: KnowledgeTreeNode;
+  canDelete: boolean;
+  deletingPath: string | null;
+  onDelete: (node: KnowledgeTreeNode) => void;
+}) {
+  if (!canDelete) return null;
+  return (
+    <button
+      type="button"
+      className="knowledge-action"
+      disabled={deletingPath === item.path}
+      onClick={() => onDelete(item)}
+    >
+      Delete
+    </button>
+  );
+}
+
 export default function KnowledgeListing({
   items,
   hits,
@@ -41,8 +65,11 @@ export default function KnowledgeListing({
   onOpenFile,
   onOpenHit,
   onDownload,
+  onDelete,
   onDropFiles,
   uploads = [],
+  canDelete = false,
+  deletingPath = null,
 }: {
   items: KnowledgeTreeNode[];
   hits: KnowledgeSearchHit[] | null;
@@ -51,11 +78,14 @@ export default function KnowledgeListing({
   tasks: Record<string, KnowledgeTask>;
   onOpenDir: (path: string) => void;
   onOpenStructured: (path: string) => void;
-  onOpenFile: (id: string, name?: string) => void;
+  onOpenFile: (id: string, name?: string, path?: string) => void;
   onOpenHit: (hit: KnowledgeSearchHit) => void;
   onDownload: (file: KnowledgeFileMeta) => void;
+  onDelete: (node: KnowledgeTreeNode) => void;
   onDropFiles: (files: FileList) => void;
   uploads?: KnowledgeUploadItem[];
+  canDelete?: boolean;
+  deletingPath?: string | null;
 }) {
   return (
     <div
@@ -208,7 +238,8 @@ export default function KnowledgeListing({
                             onOpenDir(item.path);
                             return;
                           }
-                          if (item.file) onOpenFile(item.file.id, item.name);
+                          if (item.file)
+                            onOpenFile(item.file.id, item.name, item.path);
                         }}
                       >
                         <span className="knowledge-file-name-row">
@@ -269,13 +300,21 @@ export default function KnowledgeListing({
                           >
                             Preview
                           </button>
+                          <DeleteButton
+                            item={item}
+                            canDelete={canDelete}
+                            deletingPath={deletingPath}
+                            onDelete={onDelete}
+                          />
                         </div>
                       ) : item.file ? (
                         <div className="knowledge-actions">
                           <button
                             type="button"
                             className="knowledge-action"
-                            onClick={() => onOpenFile(item.file!.id, item.name)}
+                            onClick={() =>
+                              onOpenFile(item.file!.id, item.name, item.path)
+                            }
                           >
                             Preview
                           </button>
@@ -286,6 +325,21 @@ export default function KnowledgeListing({
                           >
                             Download
                           </button>
+                          <DeleteButton
+                            item={item}
+                            canDelete={canDelete}
+                            deletingPath={deletingPath}
+                            onDelete={onDelete}
+                          />
+                        </div>
+                      ) : canDelete ? (
+                        <div className="knowledge-actions">
+                          <DeleteButton
+                            item={item}
+                            canDelete={canDelete}
+                            deletingPath={deletingPath}
+                            onDelete={onDelete}
+                          />
                         </div>
                       ) : null}
                     </td>

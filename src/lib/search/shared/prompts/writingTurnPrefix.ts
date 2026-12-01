@@ -8,6 +8,7 @@ import {
 import { currentPinnedLabels, pinChangeWarning } from './writingPinChange';
 
 export const WRITING_KNOWLEDGE_TOOLS = ['search', 'read', 'list'] as const;
+export const WRITING_POSTER_TOOLS = ['read_skill', 'poster_save'] as const;
 export const WRITING_STUDIO_TOOLS = ['create_studio_artifact'] as const;
 
 export function writingToolsForTurn(
@@ -15,10 +16,10 @@ export function writingToolsForTurn(
 ): string[] {
   if (!ctx) return [];
   const scopes = writingTurnScopes(ctx);
-  const tools: string[] =
+  const tools =
     scopes.length === 0 && !ctx.mentionedDocuments.length
-      ? []
-      : [...WRITING_KNOWLEDGE_TOOLS];
+      ? [...WRITING_POSTER_TOOLS]
+      : [...WRITING_KNOWLEDGE_TOOLS, ...WRITING_POSTER_TOOLS];
   if (isStudioEnabled()) tools.push(...WRITING_STUDIO_TOOLS);
   return tools;
 }

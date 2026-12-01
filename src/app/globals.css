@@ -2756,7 +2756,10 @@ body:has(.html-close-itms) .document-preview-tabs {
   box-shadow: 0 0 0 3px color-mix(in srgb, #0071CD 16%, transparent);
 }
 
-.knowledge-btn:disabled {
+.knowledge-btn:disabled,
+.knowledge-btn-secondary:disabled,
+.knowledge-action:disabled,
+.knowledge-dialog-close:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -2772,6 +2775,17 @@ body:has(.html-close-itms) .document-preview-tabs {
 .knowledge-action:hover {
   background: #f8fafc;
   border-color: #cbd5e1;
+}
+
+.knowledge-btn-danger {
+  border: 1px solid #b42318;
+  background: #b42318;
+  color: #fff;
+}
+
+.knowledge-btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, #b42318 86%, #000);
+  border-color: color-mix(in srgb, #b42318 86%, #000);
 }
 
 .knowledge-btn-ghost {

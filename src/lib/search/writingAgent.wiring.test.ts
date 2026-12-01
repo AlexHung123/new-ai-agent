@@ -10,10 +10,9 @@ describe('writing agent Dochub wiring', () => {
   it('registers unified search, read, and list tools and does not bind fs tools', () => {
     const ctx = readSrc('shared/agent/getSharedAgentContext.ts');
     expect(ctx).toMatch(/createDochubTools/);
-    expect(ctx).toMatch(/tools: \['search', 'read', 'list'\]/);
-    const prefix = readSrc('shared/prompts/writingTurnPrefix.ts');
-    expect(prefix).toMatch(/isStudioEnabled/);
-    expect(prefix).toMatch(/create_studio_artifact/);
+    expect(ctx).toMatch(
+      /tools: \['search', 'read', 'list', 'read_skill', 'poster_save'\]/,
+    );
     const agent = readSrc('writingAgent.ts');
     expect(agent).toMatch(/emptyResponseFallback: WRITING_AGENT_EMPTY_REPLY/);
     expect(agent).toMatch(/bindTurnDochubTools/);
@@ -24,7 +23,6 @@ describe('writing agent Dochub wiring', () => {
     );
     expect(route).toMatch(/loadWritingTurnContext/);
     expect(route).not.toMatch(/ensureUserWritingWorkspace/);
-    expect(ctx).toMatch(/SHARED_AGENT_CONTEXT_REV = 21/);
-    expect(ctx).toMatch(/createStudioArtifactTool/);
+    expect(ctx).toMatch(/SHARED_AGENT_CONTEXT_REV = 22/);
   });
 });

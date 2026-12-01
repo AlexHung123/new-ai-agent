@@ -7,9 +7,12 @@ import { WRITING_AGENT_SYSTEM_PROMPT } from '@/lib/search/shared/prompts/writing
 import { DOCUMENT_AGENT_SYSTEM_PROMPT } from '@/lib/search/shared/prompts/documentAgentSystemPrompt';
 
 describe('HTML explainer leftover prefix stripping', () => {
-  it('does not advertise html-explainer on writing or document prompts', () => {
+  it('advertises infographic-poster on Writing and not Document', () => {
+    expect(WRITING_AGENT_SYSTEM_PROMPT).toContain('infographic-poster');
+    expect(WRITING_AGENT_SYSTEM_PROMPT).toContain('read_skill');
     expect(WRITING_AGENT_SYSTEM_PROMPT).not.toContain('html-explainer');
     expect(WRITING_AGENT_SYSTEM_PROMPT).not.toMatch(/am_render/);
+    expect(DOCUMENT_AGENT_SYSTEM_PROMPT).not.toContain('infographic-poster');
     expect(DOCUMENT_AGENT_SYSTEM_PROMPT).not.toContain('html-explainer');
     expect(DOCUMENT_AGENT_SYSTEM_PROMPT).not.toMatch(/am_render/);
   });

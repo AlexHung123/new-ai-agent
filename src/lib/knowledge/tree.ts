@@ -59,6 +59,40 @@ export function parentKnowledgePath(path: string): string {
   return parts.slice(0, -1).join('/');
 }
 
+export function pathIsInsideDeleted(
+  path: string,
+  deletedPath: string,
+): boolean {
+  if (!deletedPath) return false;
+  if (path === deletedPath) return true;
+  return path.startsWith(`${deletedPath}/`);
+}
+
+export function nextPathAfterDelete(
+  currentPath: string,
+  deletedPath: string,
+): string {
+  if (!pathIsInsideDeleted(currentPath, deletedPath)) return currentPath;
+  return parentKnowledgePath(deletedPath);
+}
+
+export function removeNodeAtPath(
+  root: KnowledgeTreeNode,
+  path: string,
+): KnowledgeTreeNode {
+  if (!path) return root;
+  return {
+    ...root,
+    children: (root.children || [])
+      .filter((child) => child.path !== path)
+      .map((child) =>
+        child.type === 'dir' && path.startsWith(`${child.path}/`)
+          ? removeNodeAtPath(child, path)
+          : child,
+      ),
+  };
+}
+
 /** The bound document's index file, if the tree includes it. */
 export function structuredIndexFile(
   node: KnowledgeTreeNode,

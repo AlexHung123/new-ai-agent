@@ -30,6 +30,8 @@ describe('friendlyToolName', () => {
     expect(friendlyToolName('es_bm25_search')).toBe('Search knowledge');
     expect(friendlyToolName('guide_search')).toBe('Search guide');
     expect(friendlyToolName('load_survey_questions')).toBe('Load survey');
+    expect(friendlyToolName('read_skill')).toBe('Read skill');
+    expect(friendlyToolName('poster_save')).toBe('Save poster');
     expect(friendlyToolName('create_studio_artifact')).toBe(
       'Create Studio artifact',
     );
