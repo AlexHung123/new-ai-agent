@@ -133,6 +133,12 @@ describe('studio UI contracts', () => {
     const buttons = readSrc('../../components/studio/StudioTypeButtons.tsx');
     expect(buttons).toMatch(/studio-type-grid/);
     expect(buttons).toMatch(/studio-type-card/);
+    const css = readSrc('../../app/globals.css');
+    expect(css).toMatch(
+      /\.studio-type-card \{[^}]*flex-direction:\s*row/s,
+    );
+    expect(css).toMatch(/\.studio-type-card \{[^}]*min-height:\s*2\.75rem/s);
+    expect(css).not.toMatch(/\.studio-type-card \{[^}]*min-height:\s*5\.5rem/s);
     expect(buttons).toMatch(/type: 'infographic'/);
     expect(buttons).toMatch(/type: 'html_poster'/);
     expect(buttons).toMatch(/type: 'report'/);

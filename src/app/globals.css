@@ -3394,22 +3394,22 @@ body:has(.html-close-itms) .document-preview-tabs {
 .studio-type-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.65rem;
+  gap: 0.5rem;
 }
 
 .studio-type-card {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.7rem;
-  padding: 0.95rem 0.9rem 0.85rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
   border: 1px solid var(--wiki-border);
-  border-radius: 0.85rem;
+  border-radius: 999px;
   background: var(--wiki-surface, #fff);
   color: var(--wiki-text, #0f172a);
   text-align: left;
   cursor: pointer;
-  min-height: 5.5rem;
 }
 
 .studio-type-card:hover:not(:disabled) {
@@ -3423,53 +3423,50 @@ body:has(.html-close-itms) .document-preview-tabs {
 
 .studio-type-card-icon {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 2.15rem;
-  height: 2.15rem;
-  border-radius: 0.6rem;
+  width: 1.15rem;
+  height: 1.15rem;
   color: var(--wiki-primary, #0071cd);
-  background: color-mix(in srgb, var(--wiki-primary, #0071cd) 12%, transparent);
+  background: transparent;
+}
+
+.studio-type-card-icon svg {
+  width: 18px;
+  height: 18px;
 }
 
 .studio-type-card-icon.is-html_poster {
   color: #0f766e;
-  background: color-mix(in srgb, #0f766e 12%, transparent);
 }
 
 .studio-type-card-icon.is-report {
   color: #475569;
-  background: color-mix(in srgb, #475569 12%, transparent);
 }
 
 .studio-type-card-icon.is-quiz {
   color: #7c3aed;
-  background: color-mix(in srgb, #7c3aed 12%, transparent);
 }
 
 .studio-type-card-icon.is-flashcards {
   color: #c2410c;
-  background: color-mix(in srgb, #c2410c 12%, transparent);
 }
 
 .studio-type-card-icon.is-mind_map {
   color: #0f766e;
-  background: color-mix(in srgb, #0f766e 14%, transparent);
 }
 
 .studio-type-card-icon.is-audio_overview {
   color: #0369a1;
-  background: color-mix(in srgb, #0369a1 12%, transparent);
 }
 
 .studio-type-card-icon.is-slides {
   color: #be185d;
-  background: color-mix(in srgb, #be185d 12%, transparent);
 }
 
 .studio-type-card-icon.is-video_overview {
   color: #64748b;
-  background: color-mix(in srgb, #64748b 12%, transparent);
 }
 
 .studio-type-card.is-soon:disabled {
@@ -3477,15 +3474,20 @@ body:has(.html-close-itms) .document-preview-tabs {
 }
 
 .studio-type-card-soon {
+  margin-left: auto;
   font-size: 0.68rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--wiki-muted, #64748b);
+  white-space: nowrap;
 }
 
 .studio-type-card-label {
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .studio-item-list {
