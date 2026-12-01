@@ -17,6 +17,17 @@ export const STUDIO_TYPES = [
 export type StudioType = (typeof STUDIO_TYPES)[number];
 export const STUDIO_PHASE1_TYPES = ['infographic', 'html_poster'] as const;
 export type StudioPhase1Type = (typeof STUDIO_PHASE1_TYPES)[number];
+/** Shown as disabled "Coming soon" pills. Backend/API may still implement these. */
+export const STUDIO_COMING_SOON_TYPES = [
+  'report',
+  'quiz',
+  'flashcards',
+  'mind_map',
+  'audio_overview',
+  'slides',
+  'video_overview',
+] as const;
+export type StudioComingSoonType = (typeof STUDIO_COMING_SOON_TYPES)[number];
 export const STUDIO_IMPLEMENTED_TYPES = [
   'infographic',
   'html_poster',

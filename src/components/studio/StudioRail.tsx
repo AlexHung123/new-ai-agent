@@ -180,12 +180,6 @@ export default function StudioRail() {
         busyTypes={{
           infographic: typeBusy('infographic'),
           html_poster: typeBusy('html_poster'),
-          report: typeBusy('report'),
-          quiz: typeBusy('quiz'),
-          flashcards: typeBusy('flashcards'),
-          mind_map: typeBusy('mind_map'),
-          audio_overview: typeBusy('audio_overview'),
-          slides: typeBusy('slides'),
         }}
         onCreate={(type) => openCustomise(type)}
       />

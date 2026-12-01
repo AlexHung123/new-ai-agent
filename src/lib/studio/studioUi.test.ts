@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+  STUDIO_COMING_SOON_TYPES,
+  STUDIO_PHASE1_TYPES,
+  STUDIO_TYPES,
+} from './types';
 
 function readSrc(...parts: string[]): string {
   return readFileSync(path.join(__dirname, ...parts), 'utf8');
@@ -121,6 +126,24 @@ describe('studio UI contracts', () => {
       /STUDIO_PHASE1_TYPES = \['infographic', 'html_poster'\]/,
     );
     expect(types).toMatch(/'html_poster'/);
+    expect([...STUDIO_PHASE1_TYPES]).toEqual(['infographic', 'html_poster']);
+    expect([...STUDIO_COMING_SOON_TYPES]).toEqual([
+      'report',
+      'quiz',
+      'flashcards',
+      'mind_map',
+      'audio_overview',
+      'slides',
+      'video_overview',
+    ]);
+    expect(new Set([...STUDIO_PHASE1_TYPES, ...STUDIO_COMING_SOON_TYPES])).toEqual(
+      new Set(STUDIO_TYPES),
+    );
+    expect(
+      STUDIO_PHASE1_TYPES.some((type) =>
+        (STUDIO_COMING_SOON_TYPES as readonly string[]).includes(type),
+      ),
+    ).toBe(false);
   });
 
   it('keeps Plus and omits Share', () => {
@@ -129,7 +152,7 @@ describe('studio UI contracts', () => {
     expect(nav).not.toMatch(/\bShare\b/);
   });
 
-  it('uses a two-column action grid with implemented types and video coming soon', () => {
+  it('uses a two-column action grid with Phase 1 types and others coming soon', () => {
     const buttons = readSrc('../../components/studio/StudioTypeButtons.tsx');
     expect(buttons).toMatch(/studio-type-grid/);
     expect(buttons).toMatch(/studio-type-card/);
@@ -139,10 +162,20 @@ describe('studio UI contracts', () => {
     );
     expect(css).toMatch(/\.studio-type-card \{[^}]*min-height:\s*2\.75rem/s);
     expect(css).not.toMatch(/\.studio-type-card \{[^}]*min-height:\s*5\.5rem/s);
-    expect(buttons).toMatch(/STUDIO_IMPLEMENTED_TYPES/);
+    expect(buttons).toMatch(/STUDIO_PHASE1_TYPES/);
+    expect(buttons).toMatch(/STUDIO_COMING_SOON_TYPES/);
+    expect(buttons).not.toMatch(/STUDIO_IMPLEMENTED_TYPES/);
     expect(buttons).toMatch(/StudioTypeIcon/);
     expect(buttons).toMatch(/STUDIO_TYPE_LABELS/);
+    expect(buttons).toMatch(/onCreate\(type\)/);
+    const soonBlock = buttons.slice(buttons.indexOf('STUDIO_COMING_SOON_TYPES.map'));
+    expect(soonBlock).not.toMatch(/onClick/);
+    expect(soonBlock).not.toMatch(/onCreate/);
     const types = readSrc('./types.ts');
+    expect(types).toMatch(
+      /STUDIO_PHASE1_TYPES = \['infographic', 'html_poster'\]/,
+    );
+    expect(types).toMatch(/STUDIO_COMING_SOON_TYPES/);
     expect(types).toMatch(/'infographic'/);
     expect(types).toMatch(/'html_poster'/);
     expect(types).toMatch(/'report'/);
@@ -151,6 +184,7 @@ describe('studio UI contracts', () => {
     expect(types).toMatch(/'mind_map'/);
     expect(types).toMatch(/'audio_overview'/);
     expect(types).toMatch(/'slides'/);
+    expect(types).toMatch(/'video_overview'/);
     const labels = readSrc('./titles.ts');
     expect(labels).toMatch(/Audio overview/);
     expect(labels).toMatch(/Mind map/);
@@ -160,9 +194,19 @@ describe('studio UI contracts', () => {
     expect(labels).toMatch(/Video overview/);
     expect(labels).toMatch(/HTML poster/);
     expect(labels).toMatch(/Infographic/);
+    expect(labels).toMatch(/Report/);
     expect(buttons).toMatch(/Coming soon/);
     expect(buttons).toMatch(/className="studio-type-card is-soon"/);
     expect(buttons).toMatch(/disabled\s+title="Coming soon"/);
+    const rail = readSrc('../../components/studio/StudioRail.tsx');
+    expect(rail).toMatch(/infographic: typeBusy\('infographic'\)/);
+    expect(rail).toMatch(/html_poster: typeBusy\('html_poster'\)/);
+    expect(rail).not.toMatch(/report: typeBusy/);
+    expect(rail).not.toMatch(/quiz: typeBusy/);
+    expect(rail).not.toMatch(/flashcards: typeBusy/);
+    expect(rail).not.toMatch(/mind_map: typeBusy/);
+    expect(rail).not.toMatch(/audio_overview: typeBusy/);
+    expect(rail).not.toMatch(/slides: typeBusy/);
   });
 
   it('lists artifacts with a type icon, title, source count and relative time', () => {
