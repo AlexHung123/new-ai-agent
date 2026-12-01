@@ -303,7 +303,7 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
     }
     try {
       const res = await fetch(
-        appApiUrl(`/api/studio/items?chatId=${encodeURIComponent(requestedChatId)}`),
+        appApiUrl('/api/studio/items'),
         { headers: getAuthHeaders() },
       );
       const body = await res.json().catch(() => null);

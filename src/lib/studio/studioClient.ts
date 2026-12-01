@@ -132,14 +132,17 @@ export async function getStudioJob(
 
 export async function listStudioItems(
   userId: string,
-  chatId: string,
+  chatId?: string,
   deps?: StudioClientDeps,
 ): Promise<{ items: StudioItem[] }> {
   const { config } = depsOf(deps);
-  const qs = new URLSearchParams({ chatId });
+  const qs = new URLSearchParams();
+  const trimmed = chatId?.trim() ?? '';
+  if (trimmed) qs.set('chatId', trimmed);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
   const body = await send(
     userId,
-    `/v1/studio/items?${qs.toString()}`,
+    `/v1/studio/items${suffix}`,
     { method: 'GET' },
     config.timeoutMs,
     deps,

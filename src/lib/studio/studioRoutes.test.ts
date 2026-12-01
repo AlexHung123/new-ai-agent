@@ -223,13 +223,37 @@ describe('studio jobs route', () => {
 });
 
 describe('studio items routes', () => {
-  it('GET items 400 without chatId', async () => {
+  it('GET items without chatId lists all items for the user', async () => {
+    listStudioItems.mockResolvedValue({
+      items: [
+        { id: 'a', title: 'from chat 1', chat_id: 'c1' },
+        { id: 'b', title: 'from chat 2', chat_id: 'c2' },
+      ],
+    });
     const res = await GET_ITEMS(
       req('http://localhost/itms/ai/api/studio/items', { userId: '1' }),
     );
-    expect(res.status).toBe(400);
-    expect(await res.json()).toMatchObject({ message: 'chatId is required.' });
-    expect(listStudioItems).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      items: [
+        { id: 'a', title: 'from chat 1', chat_id: 'c1' },
+        { id: 'b', title: 'from chat 2', chat_id: 'c2' },
+      ],
+    });
+    expect(listStudioItems).toHaveBeenCalledWith('1');
+    expect(getStudioChat).not.toHaveBeenCalled();
+  });
+
+  it('GET items?all=1 lists all items even when chatId is present', async () => {
+    listStudioItems.mockResolvedValue({ items: [{ id: 'a', chat_id: 'c2' }] });
+    const res = await GET_ITEMS(
+      req('http://localhost/itms/ai/api/studio/items?all=1&chatId=c1', {
+        userId: '1',
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(listStudioItems).toHaveBeenCalledWith('1');
+    expect(getStudioChat).not.toHaveBeenCalled();
   });
 
   it('GET items returns an empty list when the chat row is not persisted yet', async () => {

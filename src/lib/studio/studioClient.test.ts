@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createStudioJob, getStudioJob, getStudioItemContent } from './studioClient';
+import { createStudioJob, getStudioJob, getStudioItemContent, listStudioItems } from './studioClient';
 import { StudioError } from './errors';
 import { stripStudioItem } from './stripItem';
 import type { StudioConfig } from './types';
@@ -131,6 +131,37 @@ describe('createStudioJob', () => {
         job,
       });
     }
+  });
+});
+
+describe('listStudioItems', () => {
+  it('omits chatId to list all items for the user', async () => {
+    const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe('http://192.168.1.56/studio/v1/studio/items');
+      const headers = new Headers(init?.headers);
+      expect(headers.get('X-User-Id')).toBe('1');
+      expect(headers.get('Authorization')).toBeNull();
+      return new Response(JSON.stringify({ items: [{ id: 'a', chat_id: 'c1' }] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    const result = await listStudioItems('1', undefined, { fetch: fetchFn, config });
+    expect(result.items).toEqual([{ id: 'a', chat_id: 'c1' }]);
+  });
+
+  it('sends chatId when a per-chat filter is requested', async () => {
+    const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+      expect(String(input)).toBe(
+        'http://192.168.1.56/studio/v1/studio/items?chatId=c1',
+      );
+      return new Response(JSON.stringify({ items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    await listStudioItems('1', 'c1', { fetch: fetchFn, config });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 });
 
