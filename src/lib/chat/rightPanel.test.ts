@@ -4,13 +4,9 @@ import path from 'node:path';
 import {
   clampRightPanelWidth,
   defaultRightPanelOpen,
-  defaultPanelWidthForMode,
   defaultRightPanelWidth,
-  defaultStudioPanelWidth,
   RIGHT_PANEL_DEFAULT_WIDTH,
   RIGHT_PANEL_MIN_WIDTH,
-  RIGHT_PANEL_STUDIO_DEFAULT_WIDTH,
-  rightPanelWidthStorageKey,
   usesRightPanel,
 } from './rightPanel';
 
@@ -54,18 +50,6 @@ describe('right panel width', () => {
       Math.min(RIGHT_PANEL_DEFAULT_WIDTH, 1400 - 420),
     );
   });
-
-  it('keeps the Studio rail narrower than the file preview default', () => {
-    expect(RIGHT_PANEL_STUDIO_DEFAULT_WIDTH).toBe(400);
-    expect(RIGHT_PANEL_STUDIO_DEFAULT_WIDTH).toBeLessThan(
-      RIGHT_PANEL_DEFAULT_WIDTH,
-    );
-    expect(defaultStudioPanelWidth(1851)).toBe(400);
-    expect(defaultPanelWidthForMode(true, 1851)).toBe(400);
-    expect(defaultPanelWidthForMode(false, 1800)).toBe(600);
-    expect(rightPanelWidthStorageKey(true)).toBe('ai-right-panel-studio-width');
-    expect(rightPanelWidthStorageKey(false)).toBe('ai-right-panel-width');
-  });
 });
 
 describe('right panel layout contract', () => {
@@ -79,8 +63,6 @@ describe('right panel layout contract', () => {
     expect(panel).toMatch(/usesRightPanel/);
     expect(panel).toMatch(/right-panel-container/);
     expect(panel).toMatch(/panel-resize-handle/);
-    expect(panel).toMatch(/useRightPanelResize\(studio\)/);
-    expect(panel).toMatch(/kind === 'studio'/);
     expect(readSrc('../../components/RightPanelContext.tsx')).toMatch(
       /Hide panel/,
     );

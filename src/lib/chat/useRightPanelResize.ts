@@ -10,12 +10,12 @@ import {
 } from 'react';
 import {
   clampRightPanelWidth,
-  defaultPanelWidthForMode,
+  defaultRightPanelWidth,
   RIGHT_PANEL_DEFAULT_WIDTH,
-  rightPanelWidthStorageKey,
+  RIGHT_PANEL_WIDTH_STORAGE_KEY,
 } from './rightPanel';
 
-export function useRightPanelResize(studio = false) {
+export function useRightPanelResize() {
   const panelRef = useRef<HTMLDivElement>(null);
   const widthRef = useRef(RIGHT_PANEL_DEFAULT_WIDTH);
   const dragRef = useRef<{
@@ -26,9 +26,6 @@ export function useRightPanelResize(studio = false) {
   const [width, setWidth] = useState(RIGHT_PANEL_DEFAULT_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
 
-  const studioRef = useRef(studio);
-  studioRef.current = studio;
-
   const commit = useCallback((candidate: number) => {
     const vw = typeof window === 'undefined' ? 1400 : window.innerWidth;
     const next = clampRightPanelWidth(candidate, vw);
@@ -36,10 +33,7 @@ export function useRightPanelResize(studio = false) {
     setWidth(next);
     panelRef.current?.style.setProperty('--right-panel-width', `${next}px`);
     try {
-      window.localStorage.setItem(
-        rightPanelWidthStorageKey(studioRef.current),
-        String(next),
-      );
+      window.localStorage.setItem(RIGHT_PANEL_WIDTH_STORAGE_KEY, String(next));
     } catch {
       /* ignore */
     }
@@ -49,7 +43,7 @@ export function useRightPanelResize(studio = false) {
   useEffect(() => {
     let stored: number | null = null;
     try {
-      const raw = window.localStorage.getItem(rightPanelWidthStorageKey(studio));
+      const raw = window.localStorage.getItem(RIGHT_PANEL_WIDTH_STORAGE_KEY);
       if (raw !== null) {
         const parsed = Number.parseInt(raw, 10);
         if (Number.isFinite(parsed)) stored = parsed;
@@ -58,8 +52,8 @@ export function useRightPanelResize(studio = false) {
       /* ignore */
     }
     const vw = window.innerWidth;
-    commit(stored ?? defaultPanelWidthForMode(studio, vw));
-  }, [commit, studio]);
+    commit(stored ?? defaultRightPanelWidth(vw));
+  }, [commit]);
 
   useEffect(() => {
     const onResize = () => {
@@ -123,7 +117,7 @@ export function useRightPanelResize(studio = false) {
         commit(widthRef.current - 12);
       } else if (event.key === 'Enter') {
         event.preventDefault();
-        commit(defaultPanelWidthForMode(studioRef.current, window.innerWidth));
+        commit(defaultRightPanelWidth(window.innerWidth));
       }
     },
     [commit],
@@ -138,8 +132,7 @@ export function useRightPanelResize(studio = false) {
       'aria-orientation': 'vertical' as const,
       'aria-valuenow': width,
       'aria-valuetext': `${width} px`,
-      onDoubleClick: () =>
-        commit(defaultPanelWidthForMode(studioRef.current, window.innerWidth)),
+      onDoubleClick: () => commit(defaultRightPanelWidth(window.innerWidth)),
       onKeyDown,
       onPointerCancel: (event: PointerEvent<HTMLDivElement>) =>
         finish(event.pointerId),

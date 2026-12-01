@@ -15,10 +15,8 @@ import { StudioCustomiseDialog } from './StudioCustomiseDialog';
 import { StudioLightbox } from './StudioLightbox';
 import { StudioRenameDialog } from './StudioRenameDialog';
 import { StudioPromptDialog } from './StudioPromptDialog';
-import { questionLocaleFromLanguage } from '@/lib/chat/pinQuestions';
 
 const EMPTY_PINS_COPY = 'Pin sources in FILES first.';
-const EMPTY_PINS_COPY_ZH = '請先在 FILES 釘選來源。';
 
 export default function StudioRail() {
   const { chatId, knowledgeFolder, focusMode } = useChat();
@@ -32,10 +30,6 @@ export default function StudioRail() {
   const [renameItem, setRenameItem] = useState<StudioItem | null>(null);
   const [promptItem, setPromptItem] = useState<StudioItem | null>(null);
   const pins = parseKnowledgePins(knowledgeFolder);
-  const zh =
-    questionLocaleFromLanguage(
-      typeof navigator !== 'undefined' ? navigator.language : undefined,
-    ) === 'zh-Hant';
   const hasPins = pins.length > 0;
   const typeBusy = (type: StudioImplementedType) =>
     studioItems.some(
@@ -177,7 +171,7 @@ export default function StudioRail() {
       <h2 className="studio-rail-title">Studio</h2>
       {!hasPins ? (
         <p className="studio-rail-empty">
-          {zh ? EMPTY_PINS_COPY_ZH : EMPTY_PINS_COPY}
+          {EMPTY_PINS_COPY}
         </p>
       ) : null}
       <StudioTypeButtons

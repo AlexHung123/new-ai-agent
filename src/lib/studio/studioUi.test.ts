@@ -244,7 +244,9 @@ describe('studio stale regenerate and FILES source controls', () => {
     expect(list).toMatch(/Regenerate/);
     expect(rail).toMatch(/onQuickRegenerate/);
     expect(rail).toMatch(/previousItemId: item.id/);
-    expect(rail).toMatch(/EMPTY_PINS_COPY_ZH/);
+    expect(rail).toMatch(/Pin sources in FILES first\./);
+    expect(rail).not.toMatch(/請先在 FILES 釘選來源/);
+    expect(rail).not.toMatch(/EMPTY_PINS_COPY_ZH/);
   });
 });
 
