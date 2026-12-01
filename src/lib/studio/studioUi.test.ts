@@ -48,6 +48,26 @@ describe('studio UI contracts', () => {
     expect(lightbox).toMatch(/srcDoc/);
   });
 
+  it('contains the infographic at 100% and pans only after zooming in', () => {
+    const lightbox = readSrc('../../components/studio/StudioLightbox.tsx');
+    const css = readSrc('../../app/globals.css');
+    const zoom = readSrc('./lightboxZoom.ts');
+    expect(lightbox).toMatch(/lightboxImageLayout/);
+    expect(lightbox).toMatch(/StudioLightboxImage/);
+    expect(lightbox).toMatch(/data-can-pan/);
+    expect(lightbox).not.toMatch(/transform: `scale\(\$\{zoom\}\)`/);
+    expect(css).toMatch(/studio-lightbox-stage/);
+    expect(css).toMatch(/data-can-pan/);
+    expect(css).toMatch(
+      /\.studio-lightbox-canvas img \{[^{}]*max-height: none;/,
+    );
+    expect(css).not.toMatch(
+      /\.studio-lightbox-canvas img \{[^{}]*transform-origin/,
+    );
+    expect(zoom).toMatch(/export function containScale/);
+    expect(zoom).toMatch(/canPan: zoom > 1/);
+  });
+
   it('disables Infographic while a job is queued or running', () => {
     const rail = readSrc('../../components/studio/StudioRail.tsx');
     const buttons = readSrc('../../components/studio/StudioTypeButtons.tsx');
@@ -97,7 +117,9 @@ describe('studio UI contracts', () => {
 
   it('Phase 1 types are infographic and html_poster', () => {
     const types = readSrc('./types.ts');
-    expect(types).toMatch(/STUDIO_PHASE1_TYPES = \['infographic', 'html_poster'\]/);
+    expect(types).toMatch(
+      /STUDIO_PHASE1_TYPES = \['infographic', 'html_poster'\]/,
+    );
     expect(types).toMatch(/'html_poster'/);
   });
 
