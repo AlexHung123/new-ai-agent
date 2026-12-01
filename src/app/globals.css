@@ -1155,16 +1155,26 @@
     flex: 0 0 auto;
   }
 
-  .chat-workspace:has(.writing-knowledge-files) .wiki-chat {
-    padding-left: calc(
-      clamp(10.5rem, calc(10.5rem + 0.55 * (100vw - 80rem)), 18.75rem) + 0.75rem
-    );
+  /* In the three-column workspace the rail is in flow so it cannot sit
+     under the chat. Keep the fixed rail only when the workspace is not flex. */
+  .chat-workspace > .writing-left-rail {
+    position: relative;
+    left: auto;
+    top: auto;
+    bottom: auto;
+    z-index: 1;
+    flex: 0 0 auto;
+    align-self: stretch;
+    height: calc(100% - (2 * var(--wiki-pane-gap, 0.75rem)));
+    margin: var(--wiki-pane-gap, 0.75rem) 0.75rem var(--wiki-pane-gap, 0.75rem)
+      var(--wiki-pane-gap, 0.75rem);
   }
 
-  :has(.writing-knowledge-files) .empty-chat-body {
-    padding-left: calc(
-      clamp(10.5rem, calc(10.5rem + 0.55 * (100vw - 80rem)), 18.75rem) + 0.75rem
-    );
+  .chat-workspace:has(.writing-knowledge-files) .wiki-chat,
+  .chat-workspace:has(.writing-knowledge-files) .empty-chat-body {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    box-sizing: border-box;
   }
 }
 

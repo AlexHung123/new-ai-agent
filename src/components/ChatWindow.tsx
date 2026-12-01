@@ -120,12 +120,12 @@ const ChatWindow = () => {
             : 'relative h-full min-h-full'
         }
       >
+        <WritingLeftRail />
         <div
           className={
             messages.length > 0 || split ? 'chat-workspace-main' : undefined
           }
         >
-          <WritingLeftRail />
           {messages.length > 0 ? (
             <>
               <Chat />

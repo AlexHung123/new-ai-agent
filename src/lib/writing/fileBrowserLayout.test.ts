@@ -100,15 +100,21 @@ describe('writing Knowledge FILES rail', () => {
     expect(css).toMatch(/\.writing-knowledge-toggle/);
     expect(css).toMatch(/\.writing-knowledge-icon/);
     expect(css).toMatch(/\.writing-left-rail\s*\{[^}]*position:\s*fixed/s);
+    expect(css).toMatch(
+      /\.chat-workspace > \.writing-left-rail\s*\{[^}]*position:\s*relative/s,
+    );
     expect(css).not.toMatch(
       /\.chat-workspace:has\(\.right-panel-open\)\s+\.writing-left-rail\s*\{[^}]*display:\s*none/s,
     );
   });
 
-  it('pads empty writing chat so it clears the FILES rail', () => {
+  it('keeps the empty writing chat beside the in-flow FILES rail', () => {
     const css = readSrc('../../app/globals.css');
     expect(css).toMatch(
-      /:has\(\.writing-knowledge-files\)\s+\.empty-chat-body\s*\{[^}]*padding-left/s,
+      /\.chat-workspace:has\(\.writing-knowledge-files\) \.empty-chat-body\s*,?[^}]*padding-left:\s*0\.75rem/s,
+    );
+    expect(css).not.toMatch(
+      /:has\(\.writing-knowledge-files\) \.empty-chat-body \{[^}]*padding-left:\s*calc\(/s,
     );
   });
 
@@ -118,7 +124,7 @@ describe('writing Knowledge FILES rail', () => {
     expect(windowSrc).toMatch(/WritingLeftRail/);
     expect(empty).not.toMatch(/WritingLeftRail/);
     expect(windowSrc).toMatch(
-      /<WritingLeftRail \/>\s*\{messages\.length > 0 \? /s,
+      /<WritingLeftRail \/>\s*<div\s*className=\{\s*messages\.length > 0 \|\| split/s,
     );
     const files = readSrc('../../components/WritingKnowledgeFiles.tsx');
     expect(files).toMatch(/privateTree/);
