@@ -49,6 +49,9 @@ export function StudioItemList({
               {item.source_count} {item.source_count === 1 ? 'source' : 'sources'} ·{' '}
               {relativeTime(item.updated_at || item.created_at)}
             </span>
+            {item.status === 'failed' && item.last_error ? (
+              <span className="studio-item-error">{item.last_error}</span>
+            ) : null}
           </div>
           <span
             className={`studio-item-status is-${item.status}`}

@@ -119,6 +119,9 @@ describe('studio UI contracts', () => {
     expect(list).toMatch(/studio-item-icon/);
     expect(list).toMatch(/source_count === 1 \? 'source' : 'sources'/);
     expect(list).toMatch(/relativeTime/);
+    expect(list).toMatch(/studio-item-error/);
+    expect(list).toMatch(/item\.last_error/);
+    expect(list).toMatch(/status !== ['"]succeeded['"]/);
   });
 
   it('opens a customise dialog before creating an infographic', () => {
