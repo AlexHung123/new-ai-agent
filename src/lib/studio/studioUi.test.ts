@@ -37,13 +37,15 @@ describe('studio UI contracts', () => {
     expect(rail).not.toMatch(/setInterval/);
   });
 
-  it('Open embed uses the tab studioItemId instead of local embedId', () => {
+  it('Open uses a near-fullscreen lightbox instead of a local embedId', () => {
     const rail = readSrc('../../components/studio/StudioRail.tsx');
-    expect(rail).toMatch(/studioItemId/);
-    expect(rail).toMatch(/setStudioItemId/);
+    const lightbox = readSrc('../../components/studio/StudioLightbox.tsx');
+    expect(rail).toMatch(/StudioLightbox/);
+    expect(rail).toMatch(/setLightboxItem/);
     expect(rail).not.toMatch(/embedId/);
-    const ctx = readSrc('../../components/RightPanelContext.tsx');
-    expect(ctx).toMatch(/setStudioItemId/);
+    expect(lightbox).toMatch(/aria-label="Zoom in"/);
+    expect(lightbox).toMatch(/sandbox="allow-scripts"/);
+    expect(lightbox).toMatch(/srcDoc/);
   });
 
   it('disables Infographic while a job is queued or running', () => {
@@ -75,8 +77,10 @@ describe('studio UI contracts', () => {
     expect(preview).toMatch(/<img/);
     expect(preview).toMatch(/isStudioImageItem/);
     expect(preview).toMatch(/StudioHtmlEmbed/);
+    const lightbox = readSrc('../../components/studio/StudioLightbox.tsx');
+    expect(lightbox).toMatch(/\/api\/studio\/items\//);
     const rail = readSrc('../../components/studio/StudioRail.tsx');
-    expect(rail).toMatch(/StudioItemPreview/);
+    expect(rail).toMatch(/StudioLightbox/);
   });
 
   it('WritingPreviewPanel branches on kind studio', () => {
@@ -121,14 +125,20 @@ describe('studio UI contracts', () => {
     expect(list).toMatch(/relativeTime/);
     expect(list).toMatch(/studio-item-error/);
     expect(list).toMatch(/item\.last_error/);
-    expect(list).toMatch(/status !== ['"]succeeded['"]/);
+    expect(list).toMatch(/studioStageLabel/);
+    expect(list).toMatch(/StudioItemThumbnail/);
+    const menu = readSrc('../../components/studio/StudioItemMenu.tsx');
+    expect(menu).toMatch(/View prompt and sources/);
+    expect(menu).toMatch(/Rename/);
+    expect(menu).toMatch(/Regenerate/);
+    expect(menu).not.toMatch(/studio-item-actions/);
   });
 
   it('opens a customise dialog before creating an infographic', () => {
     const rail = readSrc('../../components/studio/StudioRail.tsx');
-    const dialog = readSrc('../../components/studio/StudioInfographicDialog.tsx');
-    expect(rail).toMatch(/StudioInfographicDialog/);
-    expect(rail).toMatch(/setInfographicOpen\(true\)/);
+    const dialog = readSrc('../../components/studio/StudioCustomiseDialog.tsx');
+    expect(rail).toMatch(/StudioCustomiseDialog/);
+    expect(rail).toMatch(/setCustomiseType/);
     expect(rail).toMatch(/pins:/);
     expect(rail).toMatch(/focusMode/);
     expect(rail).toMatch(/visibleError/);
@@ -138,20 +148,38 @@ describe('studio UI contracts', () => {
     expect(dialog).toMatch(/Visual style/);
     expect(dialog).toMatch(/Level of detail/);
     expect(dialog).toMatch(/Sources/);
+    expect(dialog).toMatch(/type="checkbox"/);
     expect(dialog).toMatch(/Describe the infographic/);
-    expect(dialog).toMatch(/Generate later/);
+    expect(dialog).toMatch(/Cancel/);
+    expect(dialog).not.toMatch(/Generate later/);
     expect(dialog).toMatch(/Generate now/);
     expect(dialog).toMatch(/buildInfographicInstruction/);
     expect(dialog).toMatch(/Image resolution stays square/);
+    expect(dialog).toMatch(/INFOGRAPHIC_STYLES/);
+    expect(dialog).toMatch(/loadCustomiseOptions/);
   });
 
-  it('keeps HTML poster on a smaller optional-guidance dialog', () => {
+  it('gives HTML poster the same customise completeness', () => {
     const rail = readSrc('../../components/studio/StudioRail.tsx');
-    const dialog = readSrc('../../components/studio/StudioHtmlPosterDialog.tsx');
-    expect(rail).toMatch(/StudioHtmlPosterDialog/);
-    expect(dialog).toMatch(/HTML poster/);
-    expect(dialog).toMatch(/Optional guidance/);
+    const dialog = readSrc('../../components/studio/StudioCustomiseDialog.tsx');
+    expect(rail).toMatch(/Customise HTML poster|html_poster/);
+    expect(dialog).toMatch(/Customise HTML poster/);
+    expect(dialog).toMatch(/Describe the poster/);
+    expect(dialog).toMatch(/This is not a ComfyUI resolution setting/);
+    expect(dialog).toMatch(/Cancel/);
     expect(dialog).toMatch(/Generate now/);
+  });
+
+  it('has rename and view-prompt dialogs and a clear empty state', () => {
+    const rail = readSrc('../../components/studio/StudioRail.tsx');
+    const rename = readSrc('../../components/studio/StudioRenameDialog.tsx');
+    const prompt = readSrc('../../components/studio/StudioPromptDialog.tsx');
+    expect(rail).toMatch(/Pin sources in FILES first/);
+    expect(rail).toMatch(/StudioRenameDialog/);
+    expect(rail).toMatch(/StudioPromptDialog/);
+    expect(rename).toMatch(/Rename/);
+    expect(prompt).toMatch(/Prompt and sources/);
+    expect(prompt).toMatch(/item\.instruction/);
   });
 
   it('does not invent Comfy ResolutionSelector strings in the client instruction', () => {

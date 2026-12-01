@@ -2,40 +2,35 @@
 
 import { useState } from 'react';
 import { useChat } from '@/lib/hooks/useChat';
-import { studioTabId } from '@/lib/chat/writingPreviewTabs';
 import { parseKnowledgePins } from '@/lib/knowledge/library';
 import { getAuthHeaders } from '@/lib/utils/auth';
 import { appApiUrl } from '@/lib/studio/appPath';
 import type { StudioItem, StudioPhase1Type, StudioPin } from '@/lib/studio/types';
 import { STUDIO_PHASE1_TYPES } from '@/lib/studio/types';
 import { useRightPanel } from '../RightPanelContext';
-import { StudioItemPreview, isStudioImageItem } from './StudioItemPreview';
+import { isStudioImageItem } from './StudioItemPreview';
 import { StudioItemList } from './StudioItemList';
 import { StudioTypeButtons } from './StudioTypeButtons';
-import { StudioInfographicDialog } from './StudioInfographicDialog';
-import { StudioHtmlPosterDialog } from './StudioHtmlPosterDialog';
+import { StudioCustomiseDialog } from './StudioCustomiseDialog';
+import { StudioLightbox } from './StudioLightbox';
+import { StudioRenameDialog } from './StudioRenameDialog';
+import { StudioPromptDialog } from './StudioPromptDialog';
 
-const EMPTY_PINS_COPY =
-  "I don't see any sources. Pin a folder from FILES first.";
+const EMPTY_PINS_COPY = 'Pin sources in FILES first.';
 
 export default function StudioRail() {
   const { chatId, knowledgeFolder, focusMode } = useChat();
-  const {
-    studioItems,
-    studioItemsError,
-    refreshStudioItems,
-    previewTabs,
-    setStudioItemId,
-  } = useRightPanel();
+  const { studioItems, studioItemsError, refreshStudioItems } = useRightPanel();
   const [creating, setCreating] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [infographicOpen, setInfographicOpen] = useState(false);
-  const [htmlPosterOpen, setHtmlPosterOpen] = useState(false);
+  const [customiseType, setCustomiseType] = useState<StudioPhase1Type | null>(null);
   const [regenerateItemId, setRegenerateItemId] = useState<string | undefined>();
+  const [lightboxItem, setLightboxItem] = useState<StudioItem | null>(null);
+  const [renameItem, setRenameItem] = useState<StudioItem | null>(null);
+  const [promptItem, setPromptItem] = useState<StudioItem | null>(null);
   const pins = parseKnowledgePins(knowledgeFolder);
   const hasPins = pins.length > 0;
-  const studioItemId =
-    previewTabs.find((tab) => tab.id === studioTabId())?.studioItemId ?? null;
   const typeBusy = (type: StudioPhase1Type) =>
     studioItems.some(
       (item) =>
@@ -79,8 +74,7 @@ export default function StudioRail() {
             'Could not create Studio artifact',
         );
       }
-      setInfographicOpen(false);
-      setHtmlPosterOpen(false);
+      setCustomiseType(null);
       setRegenerateItemId(undefined);
       await refreshStudioItems();
     } catch (error) {
@@ -125,7 +119,7 @@ export default function StudioRail() {
         { method: 'DELETE', headers: getAuthHeaders() },
       );
       if (!res.ok) throw new Error('Could not delete artifact');
-      if (studioItemId === item.id) setStudioItemId(null);
+      if (lightboxItem?.id === item.id) setLightboxItem(null);
       await refreshStudioItems();
     } catch (error) {
       setActionError(
@@ -134,17 +128,45 @@ export default function StudioRail() {
     }
   };
 
-  if (studioItemId) {
-    return (
-      <div className="studio-rail">
-        <StudioItemPreview
-          itemId={studioItemId}
-          item={studioItems.find((row) => row.id === studioItemId) ?? null}
-          onBack={() => setStudioItemId(null)}
-        />
-      </div>
-    );
-  }
+  const rename = async (title: string) => {
+    if (!renameItem) return;
+    setRenaming(true);
+    setActionError(null);
+    try {
+      const res = await fetch(
+        appApiUrl(`/api/studio/items/${encodeURIComponent(renameItem.id)}`),
+        {
+          method: 'PATCH',
+          headers: {
+            ...getAuthHeaders(),
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ title }),
+        },
+      );
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(
+          (body && typeof body.message === 'string' && body.message) ||
+            'Could not rename artifact',
+        );
+      }
+      setRenameItem(null);
+      await refreshStudioItems();
+    } catch (error) {
+      setActionError(
+        error instanceof Error ? error.message : 'Could not rename artifact',
+      );
+    } finally {
+      setRenaming(false);
+    }
+  };
+
+  const openCustomise = (type: StudioPhase1Type, previousItemId?: string) => {
+    setActionError(null);
+    setRegenerateItemId(previousItemId);
+    setCustomiseType(type);
+  };
 
   return (
     <div className="studio-rail">
@@ -157,63 +179,59 @@ export default function StudioRail() {
           infographic: typeBusy('infographic'),
           html_poster: typeBusy('html_poster'),
         }}
-        onCreate={(type) => {
-          setActionError(null);
-          setRegenerateItemId(undefined);
-          if (type === 'infographic') setInfographicOpen(true);
-          else setHtmlPosterOpen(true);
-        }}
+        onCreate={(type) => openCustomise(type)}
       />
       {visibleError ? <p className="studio-rail-error">{visibleError}</p> : null}
       <StudioItemList
         items={studioItems}
-        onOpen={(item) => setStudioItemId(item.id)}
+        onOpen={(item) => setLightboxItem(item)}
         onDownload={(item) => void downloadItem(item)}
+        onRename={(item) => {
+          setActionError(null);
+          setRenameItem(item);
+        }}
         onDelete={(item) => void deleteItem(item)}
         onRegenerate={(item) => {
           if (!(STUDIO_PHASE1_TYPES as readonly string[]).includes(item.type)) {
             return;
           }
-          setActionError(null);
-          setRegenerateItemId(item.id);
-          if (item.type === 'infographic') setInfographicOpen(true);
-          else setHtmlPosterOpen(true);
+          openCustomise(item.type as StudioPhase1Type, item.id);
         }}
+        onViewPrompt={(item) => setPromptItem(item)}
       />
-      <StudioInfographicDialog
-        open={infographicOpen}
+      <StudioCustomiseDialog
+        open={customiseType !== null}
+        type={customiseType || 'infographic'}
         pins={pins}
         busy={creating}
-        error={infographicOpen ? actionError : null}
+        error={customiseType ? actionError : null}
         onClose={() => {
-          setInfographicOpen(false);
+          setCustomiseType(null);
           setRegenerateItemId(undefined);
         }}
         onGenerate={({ instruction, pins: nextPins }) =>
           void createJob({
-            type: 'infographic',
+            type: customiseType || 'infographic',
             instruction,
             pins: nextPins,
             previousItemId: regenerateItemId,
           })
         }
       />
-      <StudioHtmlPosterDialog
-        open={htmlPosterOpen}
-        busy={creating}
-        error={htmlPosterOpen ? actionError : null}
-        onClose={() => {
-          setHtmlPosterOpen(false);
-          setRegenerateItemId(undefined);
-        }}
-        onGenerate={({ instruction }) =>
-          void createJob({
-            type: 'html_poster',
-            instruction,
-            previousItemId: regenerateItemId,
-          })
-        }
+      <StudioRenameDialog
+        open={Boolean(renameItem)}
+        title={renameItem?.title || ''}
+        busy={renaming}
+        error={renameItem ? actionError : null}
+        onClose={() => setRenameItem(null)}
+        onSave={(title) => void rename(title)}
       />
+      {promptItem ? (
+        <StudioPromptDialog item={promptItem} onClose={() => setPromptItem(null)} />
+      ) : null}
+      {lightboxItem ? (
+        <StudioLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
+      ) : null}
     </div>
   );
 }

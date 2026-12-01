@@ -10,6 +10,7 @@ const {
   getStudioChat,
   listStudioItems,
   getStudioItem,
+  updateStudioItem,
   deleteStudioItem,
   getStudioItemContent,
 } = vi.hoisted(() => ({
@@ -22,6 +23,7 @@ const {
   getStudioChat: vi.fn(),
   listStudioItems: vi.fn(),
   getStudioItem: vi.fn(),
+  updateStudioItem: vi.fn(),
   deleteStudioItem: vi.fn(),
   getStudioItemContent: vi.fn(),
 }));
@@ -32,6 +34,7 @@ vi.mock('./studioClient', () => ({
   getStudioJob,
   listStudioItems,
   getStudioItem,
+  updateStudioItem,
   deleteStudioItem,
   getStudioItemContent,
 }));
@@ -55,7 +58,7 @@ import { GET as GET_HEALTH } from '@/app/api/studio/health/route';
 import { POST as POST_JOBS } from '@/app/api/studio/jobs/route';
 import { GET as GET_JOB } from '@/app/api/studio/jobs/[id]/route';
 import { GET as GET_ITEMS } from '@/app/api/studio/items/route';
-import { GET as GET_ITEM, DELETE as DELETE_ITEM } from '@/app/api/studio/items/[id]/route';
+import { GET as GET_ITEM, PATCH as PATCH_ITEM, DELETE as DELETE_ITEM } from '@/app/api/studio/items/[id]/route';
 import { GET as GET_CONTENT } from '@/app/api/studio/items/[id]/content/route';
 
 beforeEach(() => {
@@ -69,6 +72,7 @@ beforeEach(() => {
   getStudioChat.mockReset();
   listStudioItems.mockReset();
   getStudioItem.mockReset();
+  updateStudioItem.mockReset();
   deleteStudioItem.mockReset();
   getStudioItemContent.mockReset();
 });
@@ -279,6 +283,42 @@ describe('studio items routes', () => {
     const body = await res.json();
     expect(body.items[0].id).toBe('a');
     expect(body.items[0]).not.toHaveProperty('dochub_file_id');
+  });
+
+  it('PATCH item renames the title', async () => {
+    updateStudioItem.mockResolvedValue({
+      item: { id: 'item1', title: 'Cloud native overview', pins: [] },
+    });
+    const res = await PATCH_ITEM(
+      req('http://localhost/itms/ai/api/studio/items/item1', {
+        method: 'PATCH',
+        userId: '1',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title: 'Cloud native overview' }),
+      }),
+      { params: Promise.resolve({ id: 'item1' }) },
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      item: { id: 'item1', title: 'Cloud native overview' },
+    });
+    expect(updateStudioItem).toHaveBeenCalledWith('1', 'item1', {
+      title: 'Cloud native overview',
+    });
+  });
+
+  it('PATCH item 400 without a title', async () => {
+    const res = await PATCH_ITEM(
+      req('http://localhost/itms/ai/api/studio/items/item1', {
+        method: 'PATCH',
+        userId: '1',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title: '   ' }),
+      }),
+      { params: Promise.resolve({ id: 'item1' }) },
+    );
+    expect(res.status).toBe(400);
+    expect(updateStudioItem).not.toHaveBeenCalled();
   });
 
   it('GET content returns html bytes', async () => {

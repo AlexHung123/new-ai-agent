@@ -54,6 +54,7 @@ export type StudioItem = {
   created_at: string;
   updated_at: string;
   last_error?: string | null;
+  instruction?: string | null;
 };
 
 export type StudioConfig = {

@@ -167,6 +167,31 @@ export async function getStudioItem(
   return { item: stripStudioItem(body) as StudioItem };
 }
 
+export async function updateStudioItem(
+  userId: string,
+  id: string,
+  body: { title: string },
+  deps?: StudioClientDeps,
+): Promise<{ item: StudioItem }> {
+  const { config } = depsOf(deps);
+  const payload = await send(
+    userId,
+    `/v1/studio/items/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    config.timeoutMs,
+    deps,
+  );
+  const rec = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {};
+  if (rec.item) {
+    return { item: stripStudioItem(rec.item) as StudioItem };
+  }
+  return { item: stripStudioItem(payload) as StudioItem };
+}
+
 export async function deleteStudioItem(
   userId: string,
   id: string,
