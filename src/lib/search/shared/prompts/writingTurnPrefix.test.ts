@@ -1,4 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { isStudioEnabled } = vi.hoisted(() => ({
+  isStudioEnabled: vi.fn(() => false),
+}));
+
+vi.mock('@/lib/studio/config', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/studio/config')>(
+    '@/lib/studio/config',
+  );
+  return { ...actual, isStudioEnabled };
+});
+
 import {
   buildWritingUserPrompt,
   writingToolsForTurn,
@@ -22,6 +34,11 @@ const ctx: WritingTurnContext = {
 const KNOWLEDGE_TOOLS = ['search', 'read', 'list'];
 const POSTER_TOOLS = ['read_skill', 'poster_save'];
 const WRITING_TOOLS = [...KNOWLEDGE_TOOLS, ...POSTER_TOOLS];
+const STUDIO_TOOLS = ['create_studio_artifact'];
+
+beforeEach(() => {
+  isStudioEnabled.mockReturnValue(false);
+});
 
 describe('writingToolsForTurn', () => {
   it('binds no knowledge tools without a turn context', () => {
@@ -54,6 +71,65 @@ describe('writingToolsForTurn', () => {
         tree: null,
       }),
     ).toEqual(POSTER_TOOLS);
+  });
+
+  it('does not attach create_studio_artifact when the studio flag is off', () => {
+    isStudioEnabled.mockReturnValue(false);
+    expect(
+      writingToolsForTurn({
+        ...ctx,
+        pinLibrary: 'public',
+        mentionedDocuments: [],
+        scopes: [{ path: 'spr', library: 'public' }],
+      }),
+    ).toEqual(WRITING_TOOLS);
+  });
+
+  it('attaches create_studio_artifact when the studio flag is on and folders are pinned', () => {
+    isStudioEnabled.mockReturnValue(true);
+    expect(
+      writingToolsForTurn({
+        ...ctx,
+        pinLibrary: 'public',
+        mentionedDocuments: [],
+        scopes: [{ path: 'spr', library: 'public' }],
+      }),
+    ).toEqual([...WRITING_TOOLS, ...STUDIO_TOOLS]);
+  });
+
+  it('does not attach create_studio_artifact when the flag is on but nothing is pinned', () => {
+    isStudioEnabled.mockReturnValue(true);
+    expect(
+      writingToolsForTurn({
+        userId: '1',
+        pin: null,
+        scopes: [],
+        mentionedDocuments: [],
+        tree: null,
+      }),
+    ).toEqual(POSTER_TOOLS);
+  });
+
+  it('does not attach create_studio_artifact for mentions-only turns', () => {
+    isStudioEnabled.mockReturnValue(true);
+    expect(
+      writingToolsForTurn({
+        userId: '1',
+        pin: null,
+        scopes: [],
+        mentionedDocuments: ctx.mentionedDocuments,
+        tree: null,
+      }),
+    ).toEqual(WRITING_TOOLS);
+    expect(
+      writingToolsForTurn({
+        userId: '1',
+        pin: null,
+        scopes: [],
+        mentionedDocuments: ctx.mentionedDocuments,
+        tree: null,
+      }),
+    ).not.toContain('create_studio_artifact');
   });
 });
 

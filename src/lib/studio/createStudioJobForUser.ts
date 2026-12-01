@@ -26,7 +26,7 @@ export type CreateStudioJobBody = {
 };
 
 const MAX_TITLE_CHARS = 200;
-const MAX_INSTRUCTION_BYTES = 4096;
+const MAX_INSTRUCTION_CHARS = 4096;
 
 export async function loadStudioChat(
   userId: string,
@@ -57,10 +57,6 @@ async function defaultLoadChat(chatId: string): Promise<StudioChatRow | null> {
     focusMode: row.focusMode,
     knowledgeFolder: row.knowledgeFolder ?? null,
   };
-}
-
-function utf8Bytes(value: string): number {
-  return new TextEncoder().encode(value).length;
 }
 
 export async function createStudioJobForUser(input: {
@@ -102,7 +98,7 @@ export async function createStudioJobForUser(input: {
   }
   const instruction =
     typeof input.body.instruction === 'string' ? input.body.instruction : '';
-  if (instruction && utf8Bytes(instruction) > MAX_INSTRUCTION_BYTES) {
+  if (instruction && instruction.length > MAX_INSTRUCTION_CHARS) {
     throw new StudioError(400, 'Instruction is too long.', 'bad_request');
   }
 

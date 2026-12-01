@@ -5,6 +5,7 @@ const {
   isStudioEnabled,
   createStudioJobForUser,
   createStudioJob,
+  getStudioJob,
   loadStudioChat,
   listStudioItems,
   getStudioItem,
@@ -15,6 +16,7 @@ const {
   isStudioEnabled: vi.fn(() => false),
   createStudioJobForUser: vi.fn(),
   createStudioJob: vi.fn(),
+  getStudioJob: vi.fn(),
   loadStudioChat: vi.fn(),
   listStudioItems: vi.fn(),
   getStudioItem: vi.fn(),
@@ -25,6 +27,7 @@ const {
 vi.mock('./studioClient', () => ({
   getStudioHealth,
   createStudioJob,
+  getStudioJob,
   listStudioItems,
   getStudioItem,
   deleteStudioItem,
@@ -47,6 +50,7 @@ vi.mock('./config', async () => {
 
 import { GET as GET_HEALTH } from '@/app/api/studio/health/route';
 import { POST as POST_JOBS } from '@/app/api/studio/jobs/route';
+import { GET as GET_JOB } from '@/app/api/studio/jobs/[id]/route';
 import { GET as GET_ITEMS } from '@/app/api/studio/items/route';
 import { GET as GET_ITEM, DELETE as DELETE_ITEM } from '@/app/api/studio/items/[id]/route';
 import { GET as GET_CONTENT } from '@/app/api/studio/items/[id]/content/route';
@@ -57,6 +61,7 @@ beforeEach(() => {
   isStudioEnabled.mockReturnValue(false);
   createStudioJobForUser.mockReset();
   createStudioJob.mockReset();
+  getStudioJob.mockReset();
   loadStudioChat.mockReset();
   listStudioItems.mockReset();
   getStudioItem.mockReset();
@@ -141,6 +146,71 @@ describe('studio jobs route', () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ error: 'unsupported_type' });
     expect(createStudioJob).not.toHaveBeenCalled();
+  });
+
+  it('POST 409 includes the job payload', async () => {
+    const { StudioError } = await import('./errors');
+    const job = {
+      id: 'job_9f2a',
+      type: 'infographic',
+      status: 'running',
+      item_id: 'a1b2c3d4e5f6g7h8',
+      chat_id: 'c1',
+      created_at: '2026-11-30T00:00:00Z',
+    };
+    createStudioJobForUser.mockRejectedValue(
+      new StudioError(
+        409,
+        'This Studio item is already generating.',
+        'job_in_progress',
+        job,
+      ),
+    );
+    const res = await POST_JOBS(
+      req('http://localhost/itms/ai/api/studio/jobs', {
+        method: 'POST',
+        userId: '1',
+        body: JSON.stringify({
+          type: 'infographic',
+          chatId: 'c1',
+          previousItemId: 'a1b2c3d4e5f6g7h8',
+        }),
+      }),
+    );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: 'job_in_progress',
+      message: 'This Studio item is already generating.',
+      job,
+    });
+  });
+
+  it('GET job strips dochub_file_id when the response includes an item', async () => {
+    getStudioJob.mockResolvedValue({
+      job: {
+        id: 'job_1',
+        type: 'infographic',
+        status: 'succeeded',
+        item_id: 'item1',
+        chat_id: 'c1',
+        created_at: '2026-11-30T00:00:00Z',
+      },
+      item: {
+        id: 'item1',
+        title: 't',
+        dochub_file_id: 'secret',
+        chat_id: 'c1',
+      },
+    });
+    const res = await GET_JOB(
+      req('http://localhost/itms/ai/api/studio/jobs/job_1', { userId: '1' }),
+      { params: Promise.resolve({ id: 'job_1' }) },
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.job.id).toBe('job_1');
+    expect(body.item.id).toBe('item1');
+    expect(body.item).not.toHaveProperty('dochub_file_id');
   });
 });
 

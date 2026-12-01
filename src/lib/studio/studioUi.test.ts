@@ -37,6 +37,15 @@ describe('studio UI contracts', () => {
     expect(rail).not.toMatch(/setInterval/);
   });
 
+  it('Open embed uses the tab studioItemId instead of local embedId', () => {
+    const rail = readSrc('../../components/studio/StudioRail.tsx');
+    expect(rail).toMatch(/studioItemId/);
+    expect(rail).toMatch(/setStudioItemId/);
+    expect(rail).not.toMatch(/embedId/);
+    const ctx = readSrc('../../components/RightPanelContext.tsx');
+    expect(ctx).toMatch(/setStudioItemId/);
+  });
+
   it('disables Infographic while a job is queued or running', () => {
     const rail = readSrc('../../components/studio/StudioRail.tsx');
     expect(rail).toMatch(/infographicBusy/);

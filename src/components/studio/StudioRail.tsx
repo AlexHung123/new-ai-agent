@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useChat } from '@/lib/hooks/useChat';
+import { studioTabId } from '@/lib/chat/writingPreviewTabs';
 import { parseKnowledgePins } from '@/lib/knowledge/library';
 import { getAuthHeaders } from '@/lib/utils/auth';
 import type { StudioItem } from '@/lib/studio/types';
@@ -15,12 +16,19 @@ const EMPTY_PINS_COPY =
 
 export default function StudioRail() {
   const { chatId, knowledgeFolder } = useChat();
-  const { studioItems, studioItemsError, refreshStudioItems } = useRightPanel();
-  const [embedId, setEmbedId] = useState<string | null>(null);
+  const {
+    studioItems,
+    studioItemsError,
+    refreshStudioItems,
+    previewTabs,
+    setStudioItemId,
+  } = useRightPanel();
   const [creating, setCreating] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const pins = parseKnowledgePins(knowledgeFolder);
   const hasPins = pins.length > 0;
+  const studioItemId =
+    previewTabs.find((tab) => tab.id === studioTabId())?.studioItemId ?? null;
   const infographicBusy = studioItems.some(
     (item) =>
       item.type === 'infographic' &&
@@ -90,7 +98,7 @@ export default function StudioRail() {
         { method: 'DELETE', headers: getAuthHeaders() },
       );
       if (!res.ok) throw new Error('Could not delete artifact');
-      if (embedId === item.id) setEmbedId(null);
+      if (studioItemId === item.id) setStudioItemId(null);
       await refreshStudioItems();
     } catch (error) {
       setActionError(
@@ -99,10 +107,10 @@ export default function StudioRail() {
     }
   };
 
-  if (embedId) {
+  if (studioItemId) {
     return (
       <div className="studio-rail">
-        <StudioHtmlEmbed itemId={embedId} onBack={() => setEmbedId(null)} />
+        <StudioHtmlEmbed itemId={studioItemId} onBack={() => setStudioItemId(null)} />
       </div>
     );
   }
@@ -122,7 +130,7 @@ export default function StudioRail() {
       {actionError ? <p className="studio-rail-error">{actionError}</p> : null}
       <StudioItemList
         items={studioItems}
-        onOpen={(item) => setEmbedId(item.id)}
+        onOpen={(item) => setStudioItemId(item.id)}
         onDownload={(item) => void downloadItem(item)}
         onDelete={(item) => void deleteItem(item)}
         onRegenerate={(item) => void createJob('infographic', item.id)}

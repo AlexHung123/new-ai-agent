@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createStudioJob, getStudioItemContent } from './studioClient';
+import { createStudioJob, getStudioJob, getStudioItemContent } from './studioClient';
 import { StudioError } from './errors';
 import { stripStudioItem } from './stripItem';
 import type { StudioConfig } from './types';
@@ -90,6 +90,48 @@ describe('createStudioJob', () => {
       });
     }
   });
+
+  it('preserves the 409 job payload on StudioError', async () => {
+    const job = {
+      id: 'job_9f2a',
+      type: 'infographic',
+      status: 'running',
+      item_id: 'a1b2c3d4e5f6g7h8',
+      chat_id: 'c1',
+      created_at: '2026-11-30T00:00:00Z',
+    };
+    const fetchFn = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          error: 'job_in_progress',
+          message: 'This Studio item is already generating.',
+          job,
+        }),
+        { status: 409, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    try {
+      await createStudioJob(
+        '1',
+        {
+          type: 'infographic',
+          chatId: 'c1',
+          pins: [{ library: 'private', path: 'notes' }],
+          previousItemId: 'a1b2c3d4e5f6g7h8',
+        },
+        { fetch: fetchFn, config },
+      );
+      throw new Error('expected StudioError');
+    } catch (error) {
+      expect(error).toBeInstanceOf(StudioError);
+      expect(error).toMatchObject({
+        status: 409,
+        code: 'job_in_progress',
+        message: 'This Studio item is already generating.',
+        job,
+      });
+    }
+  });
 });
 
 describe('getStudioItemContent', () => {
@@ -120,5 +162,42 @@ describe('stripStudioItem', () => {
     expect(
       stripStudioItem({ id: 'a', dochub_file_id: 'secret', title: 't' }),
     ).toEqual({ id: 'a', title: 't' });
+  });
+});
+
+describe('getStudioJob', () => {
+  it('strips dochub_file_id when the job response includes an item', async () => {
+    const fetchFn = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          job: {
+            id: 'job_1',
+            type: 'infographic',
+            status: 'succeeded',
+            item_id: 'item1',
+            chat_id: 'c1',
+            created_at: '2026-11-30T00:00:00Z',
+          },
+          item: {
+            id: 'item1',
+            title: 't',
+            dochub_file_id: 'secret',
+            chat_id: 'c1',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    const body = await getStudioJob('1', 'job_1', { fetch: fetchFn, config });
+    expect(body.job.id).toBe('job_1');
+    expect(body).toHaveProperty('item');
+    expect((body as { item: Record<string, unknown> }).item).toEqual({
+      id: 'item1',
+      title: 't',
+      chat_id: 'c1',
+    });
+    expect((body as { item: Record<string, unknown> }).item).not.toHaveProperty(
+      'dochub_file_id',
+    );
   });
 });

@@ -20,7 +20,7 @@ export function writingToolsForTurn(
     scopes.length === 0 && !ctx.mentionedDocuments.length
       ? [...WRITING_POSTER_TOOLS]
       : [...WRITING_KNOWLEDGE_TOOLS, ...WRITING_POSTER_TOOLS];
-  if (isStudioEnabled()) tools.push(...WRITING_STUDIO_TOOLS);
+  if (isStudioEnabled() && scopes.length > 0) tools.push(...WRITING_STUDIO_TOOLS);
   return tools;
 }
 

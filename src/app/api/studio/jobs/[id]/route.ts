@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { unauthorized, userIdFrom } from '@/lib/knowledge/http';
 import { jsonFromStudioError } from '@/lib/studio/http';
+import { stripStudioItemsPayload } from '@/lib/studio/stripItem';
 import { getStudioJob } from '@/lib/studio/studioClient';
 
 export const runtime = 'nodejs';
@@ -19,7 +20,7 @@ export async function GET(
   }
   try {
     const body = await getStudioJob(userId, jobId);
-    return NextResponse.json(body);
+    return NextResponse.json(stripStudioItemsPayload(body));
   } catch (error) {
     return jsonFromStudioError(error);
   }

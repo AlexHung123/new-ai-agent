@@ -41,6 +41,7 @@ import { POST as POST_FOLDER } from '@/app/api/knowledge/folders/route';
 import { POST as POST_FILE } from '@/app/api/knowledge/files/route';
 import { GET as GET_CONTENT } from '@/app/api/knowledge/files/[id]/content/route';
 import { DELETE as DELETE_FILE_ID } from '@/app/api/knowledge/files/[id]/route';
+import { POST as POST_FILE_DELETE } from '@/app/api/knowledge/files/delete/route';
 import { GET as GET_TASK } from '@/app/api/knowledge/tasks/[id]/route';
 import { POST as POST_SEARCH } from '@/app/api/knowledge/search/route';
 
@@ -769,6 +770,49 @@ describe('knowledge routes', () => {
         userId: '1',
       }),
       { params: Promise.resolve({ id: 'studio-file-1' }) },
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: 'reserved' });
+    expect(deleteFileById).not.toHaveBeenCalled();
+  });
+
+  it('POST files/delete by id returns 400 reserved for studio files', async () => {
+    getTree.mockImplementation(async (_userId: string, deps?: { library?: string }) => {
+      if (deps?.library === 'private') {
+        return {
+          user_id: '1',
+          library: 'private',
+          tree: {
+            type: 'dir',
+            name: '',
+            path: '',
+            children: [
+              {
+                type: 'dir',
+                name: 'studio',
+                path: 'studio',
+                children: [
+                  {
+                    type: 'file',
+                    name: 'infographic.html',
+                    path: 'studio/abc/infographic.html',
+                    file: { id: 'studio-file-1' },
+                  },
+                ],
+              },
+            ],
+          },
+        };
+      }
+      return { user_id: '1', tree: { type: 'dir', name: '', path: '', children: [] } };
+    });
+    const res = await POST_FILE_DELETE(
+      req('http://localhost/itms/ai/api/knowledge/files/delete', {
+        method: 'POST',
+        userId: '1',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: 'studio-file-1' }),
+      }),
     );
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ error: 'reserved' });

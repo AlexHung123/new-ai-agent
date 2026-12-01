@@ -94,6 +94,22 @@ describe('writing preview tabs', () => {
     expect(twice).toBe(once);
   });
 
+  it('updates studioItemId on the existing studio tab', () => {
+    const studio: PreviewTab = {
+      id: studioTabId(),
+      kind: 'studio',
+      label: 'Studio',
+      source: 'studio',
+    };
+    const opened = openPreviewTab(openPreviewTab([], studio), {
+      ...studio,
+      studioItemId: 'item-1',
+    });
+    expect(opened).toEqual([{ ...studio, studioItemId: 'item-1' }]);
+    const cleared = openPreviewTab(opened, { ...studio, studioItemId: undefined });
+    expect(cleared[0].studioItemId).toBeUndefined();
+  });
+
   it('hides the panel when the last document tab closes', () => {
     const next = closePreviewTab([report], report.id);
     expect(next).toEqual([]);

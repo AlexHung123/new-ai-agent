@@ -134,4 +134,40 @@ describe('createStudioJobForUser', () => {
       }),
     );
   });
+
+  it('accepts a 4096-character instruction including multibyte characters', async () => {
+    const createJob = vi.fn(async () => ({ job }));
+    const instruction = '字'.repeat(4096);
+    expect(new TextEncoder().encode(instruction).length).toBeGreaterThan(4096);
+    const result = await createStudioJobForUser({
+      userId: '1',
+      chatId: 'c1',
+      body: { type: 'infographic', instruction },
+      loadChat: async () => chat,
+      createJob,
+    });
+    expect(result.job.id).toBe('job_1');
+    expect(createJob).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({ instruction }),
+    );
+  });
+
+  it('rejects an instruction longer than 4096 characters', async () => {
+    const createJob = vi.fn();
+    await expect(
+      createStudioJobForUser({
+        userId: '1',
+        chatId: 'c1',
+        body: { type: 'infographic', instruction: 'a'.repeat(4097) },
+        loadChat: async () => chat,
+        createJob,
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'bad_request',
+      message: 'Instruction is too long.',
+    });
+    expect(createJob).not.toHaveBeenCalled();
+  });
 });

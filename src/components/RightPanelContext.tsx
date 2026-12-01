@@ -53,6 +53,7 @@ type RightPanelContextValue = {
   refreshStudioItems: () => Promise<void>;
   studioAvailable: boolean;
   openStudioTab: (opts: { reason: 'bootstrap' | 'user' }) => void;
+  setStudioItemId: (itemId: string | null) => void;
 };
 
 const RightPanelContext = createContext<RightPanelContextValue>({
@@ -73,6 +74,7 @@ const RightPanelContext = createContext<RightPanelContextValue>({
   refreshStudioItems: async () => {},
   studioAvailable: false,
   openStudioTab: () => {},
+  setStudioItemId: () => {},
 });
 
 export function useRightPanel() {
@@ -279,6 +281,19 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
     [chatId, showPanel],
   );
 
+  const setStudioItemId = useCallback((itemId: string | null) => {
+    const id = studioTabId();
+    const existing = previewTabsRef.current.find((tab) => tab.id === id);
+    if (!existing) return;
+    const tab: PreviewTab = {
+      ...existing,
+      studioItemId: itemId || undefined,
+    };
+    const next = openPreviewTab(previewTabsRef.current, tab);
+    previewTabsRef.current = next;
+    setPreviewTabs(next);
+  }, []);
+
   const loadStudioItems = useCallback(async (): Promise<StudioItem[]> => {
     const requestedChatId = chatId;
     if (!requestedChatId) {
@@ -396,6 +411,7 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
       refreshStudioItems,
       studioAvailable,
       openStudioTab,
+      setStudioItemId,
     }),
     [
       activeHtmlPageId,
@@ -415,6 +431,7 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
       refreshStudioItems,
       studioAvailable,
       openStudioTab,
+      setStudioItemId,
     ],
   );
 

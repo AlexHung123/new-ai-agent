@@ -85,6 +85,7 @@ async function send(
         res.status,
         typeof rec.message === 'string' ? rec.message : 'Studio request failed',
         typeof rec.error === 'string' ? rec.error : undefined,
+        rec.job,
       );
     }
     return body;
@@ -117,15 +118,16 @@ export async function getStudioJob(
   userId: string,
   id: string,
   deps?: StudioClientDeps,
-): Promise<{ job: StudioJob }> {
+): Promise<{ job: StudioJob; item?: unknown }> {
   const { config } = depsOf(deps);
-  return send(
+  const body = await send(
     userId,
     `/v1/studio/jobs/${encodeURIComponent(id)}`,
     { method: 'GET' },
     config.timeoutMs,
     deps,
-  ) as Promise<{ job: StudioJob }>;
+  );
+  return stripStudioItemsPayload(body) as { job: StudioJob; item?: unknown };
 }
 
 export async function listStudioItems(
