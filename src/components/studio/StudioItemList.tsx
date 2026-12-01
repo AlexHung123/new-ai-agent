@@ -1,13 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import type { StudioItem, StudioJobStatus, StudioPin } from '@/lib/studio/types';
 import { isStudioItemStale } from '@/lib/studio/stale';
 import { studioStageLabel } from '@/lib/studio/instruction';
-import { getAuthHeaders } from '@/lib/utils/auth';
-import { appApiUrl } from '@/lib/studio/appPath';
-import { isStudioImageItem } from './StudioItemPreview';
+import { studioDisplayTitle } from '@/lib/studio/titles';
 import { StudioItemMenu } from './StudioItemMenu';
+import { StudioTypeIcon } from './StudioTypeIcon';
 
 function statusLabel(status: StudioJobStatus, stage?: string | null): string {
   if (status === 'queued') return 'Queued';
@@ -24,53 +22,6 @@ function relativeTime(iso: string): string {
   const hr = Math.round(min / 60);
   if (hr < 24) return `${hr}h ago`;
   return `${Math.round(hr / 24)}d ago`;
-}
-
-function StudioItemThumbnail({ item }: { item: StudioItem }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const canThumb =
-    item.status === 'succeeded' && isStudioImageItem(item);
-
-  useEffect(() => {
-    if (!canThumb) {
-      setUrl(null);
-      return;
-    }
-    let cancelled = false;
-    let objectUrl: string | null = null;
-    void (async () => {
-      try {
-        const res = await fetch(
-          appApiUrl(`/api/studio/items/${encodeURIComponent(item.id)}/content`),
-          { headers: getAuthHeaders() },
-        );
-        if (!res.ok) return;
-        const blob = await res.blob();
-        objectUrl = URL.createObjectURL(blob);
-        if (!cancelled) setUrl(objectUrl);
-        else URL.revokeObjectURL(objectUrl);
-      } catch {
-        // Keep the type icon if the thumbnail cannot load.
-      }
-    })();
-    return () => {
-      cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [canThumb, item.id]);
-
-  if (url) {
-    return (
-      <img
-        className="studio-item-thumb"
-        src={url}
-        alt=""
-      />
-    );
-  }
-  return (
-    <span className={`studio-item-icon is-${item.type}`} aria-hidden="true" />
-  );
 }
 
 export function StudioItemList({
@@ -101,9 +52,14 @@ export function StudioItemList({
     <ul className="studio-item-list">
       {items.map((item) => (
         <li key={item.id} className="studio-item">
-          <StudioItemThumbnail item={item} />
+          <StudioTypeIcon
+            type={item.type}
+            className={`studio-item-icon is-${item.type}`}
+          />
           <div className="studio-item-main">
-            <span className="studio-item-title">{item.title || 'Untitled'}</span>
+            <span className="studio-item-title">
+              {studioDisplayTitle(item.title)}
+            </span>
             <span className="studio-item-meta">
               {item.source_count} {item.source_count === 1 ? 'source' : 'sources'} ·{' '}
               {relativeTime(item.updated_at || item.created_at)}

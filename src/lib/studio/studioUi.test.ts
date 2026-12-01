@@ -75,9 +75,9 @@ describe('studio UI contracts', () => {
     expect(rail).toMatch(/status === ['"]queued['"]/);
     expect(rail).toMatch(/status === ['"]running['"]/);
     expect(rail).toMatch(/busyTypes=\{\{/);
-    expect(buttons).toMatch(/onCreate\(cell\.type\)/);
-    expect(buttons).toMatch(/HTML poster/);
-    expect(buttons).toMatch(/busyTypes\?\.\[cell\.type\]/);
+    expect(buttons).toMatch(/onCreate\(type\)/);
+    expect(buttons).toMatch(/STUDIO_TYPE_LABELS/);
+    expect(buttons).toMatch(/busyTypes\?\.\[type\]/);
   });
 
   it('FILES header has a Studio recovery control', () => {
@@ -139,20 +139,27 @@ describe('studio UI contracts', () => {
     );
     expect(css).toMatch(/\.studio-type-card \{[^}]*min-height:\s*2\.75rem/s);
     expect(css).not.toMatch(/\.studio-type-card \{[^}]*min-height:\s*5\.5rem/s);
-    expect(buttons).toMatch(/type: 'infographic'/);
-    expect(buttons).toMatch(/type: 'html_poster'/);
-    expect(buttons).toMatch(/type: 'report'/);
-    expect(buttons).toMatch(/type: 'quiz'/);
-    expect(buttons).toMatch(/type: 'flashcards'/);
-    expect(buttons).toMatch(/type: 'mind_map'/);
-    expect(buttons).toMatch(/type: 'audio_overview'/);
-    expect(buttons).toMatch(/type: 'slides'/);
-    expect(buttons).toMatch(/Audio overview/);
-    expect(buttons).toMatch(/Mind map/);
-    expect(buttons).toMatch(/Flashcards/);
-    expect(buttons).toMatch(/Quiz/);
-    expect(buttons).toMatch(/Slide deck/);
-    expect(buttons).toMatch(/Video overview/);
+    expect(buttons).toMatch(/STUDIO_IMPLEMENTED_TYPES/);
+    expect(buttons).toMatch(/StudioTypeIcon/);
+    expect(buttons).toMatch(/STUDIO_TYPE_LABELS/);
+    const types = readSrc('./types.ts');
+    expect(types).toMatch(/'infographic'/);
+    expect(types).toMatch(/'html_poster'/);
+    expect(types).toMatch(/'report'/);
+    expect(types).toMatch(/'quiz'/);
+    expect(types).toMatch(/'flashcards'/);
+    expect(types).toMatch(/'mind_map'/);
+    expect(types).toMatch(/'audio_overview'/);
+    expect(types).toMatch(/'slides'/);
+    const labels = readSrc('./titles.ts');
+    expect(labels).toMatch(/Audio overview/);
+    expect(labels).toMatch(/Mind map/);
+    expect(labels).toMatch(/Flashcards/);
+    expect(labels).toMatch(/Quiz/);
+    expect(labels).toMatch(/Slide deck/);
+    expect(labels).toMatch(/Video overview/);
+    expect(labels).toMatch(/HTML poster/);
+    expect(labels).toMatch(/Infographic/);
     expect(buttons).toMatch(/Coming soon/);
     expect(buttons).toMatch(/className="studio-type-card is-soon"/);
     expect(buttons).toMatch(/disabled\s+title="Coming soon"/);
@@ -160,13 +167,20 @@ describe('studio UI contracts', () => {
 
   it('lists artifacts with a type icon, title, source count and relative time', () => {
     const list = readSrc('../../components/studio/StudioItemList.tsx');
+    expect(list).toMatch(/StudioTypeIcon/);
     expect(list).toMatch(/studio-item-icon/);
+    expect(list).toMatch(/studioDisplayTitle/);
     expect(list).toMatch(/source_count === 1 \? 'source' : 'sources'/);
     expect(list).toMatch(/relativeTime/);
     expect(list).toMatch(/studio-item-error/);
     expect(list).toMatch(/item\.last_error/);
     expect(list).toMatch(/studioStageLabel/);
-    expect(list).toMatch(/StudioItemThumbnail/);
+    expect(list).not.toMatch(/StudioItemThumbnail/);
+    expect(list).not.toMatch(/studio-item-thumb/);
+    expect(list).not.toMatch(/\/api\/studio\/items\//);
+    const css = readSrc('../../app/globals.css');
+    expect(css).toMatch(/\.studio-item-icon svg/);
+    expect(css).not.toMatch(/\.studio-item-thumb/);
     const menu = readSrc('../../components/studio/StudioItemMenu.tsx');
     expect(menu).toMatch(/View prompt and sources/);
     expect(menu).toMatch(/Rename/);
