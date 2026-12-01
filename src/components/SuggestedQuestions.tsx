@@ -1,3 +1,5 @@
+import { questionLocaleFromLanguage } from '@/lib/chat/pinQuestions';
+
 export default function SuggestedQuestions({
   questions,
   onSelect,
@@ -10,9 +12,15 @@ export default function SuggestedQuestions({
   heading?: string;
 }) {
   if (!questions.length) return null;
+  const defaultHeading =
+    questionLocaleFromLanguage(
+      typeof navigator !== 'undefined' ? navigator.language : undefined,
+    ) === 'zh-Hant'
+      ? '建議問題'
+      : 'Suggested questions';
   return (
     <div className="suggested-questions">
-      <p className="suggested-questions-heading">{heading || 'Suggested questions'}</p>
+      <p className="suggested-questions-heading">{heading || defaultHeading}</p>
       <div className="suggested-questions-list">
         {questions.map((question) => (
           <button

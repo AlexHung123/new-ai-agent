@@ -190,3 +190,17 @@ describe('studio UI contracts', () => {
     expect(src).not.toMatch(/aspect_ratio/);
   });
 });
+
+describe('studio stale regenerate and FILES source controls', () => {
+  it('marks stale artifacts and offers one-click regenerate', () => {
+    const list = readSrc('../../components/studio/StudioItemList.tsx');
+    const rail = readSrc('../../components/studio/StudioRail.tsx');
+    expect(list).toMatch(/isStudioItemStale/);
+    expect(list).toMatch(/studio-item-stale/);
+    expect(list).toMatch(/onQuickRegenerate/);
+    expect(list).toMatch(/Regenerate/);
+    expect(rail).toMatch(/onQuickRegenerate/);
+    expect(rail).toMatch(/previousItemId: item.id/);
+    expect(rail).toMatch(/EMPTY_PINS_COPY_ZH/);
+  });
+});

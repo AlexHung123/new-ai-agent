@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getAuthHeaders } from '@/lib/utils/auth';
+import { questionLocaleFromLanguage } from '@/lib/chat/pinQuestions';
 import {
   knowledgeDocumentUrl,
   type CitationRef,
@@ -58,6 +59,10 @@ export default function CitationPassageDialog({
   }, [citation]);
 
   const subtitle = [citation.library, citation.path].filter(Boolean).join(':');
+  const zh =
+    questionLocaleFromLanguage(
+      typeof navigator !== 'undefined' ? navigator.language : undefined,
+    ) === 'zh-Hant';
 
   return (
     <div className="citation-dialog-backdrop" role="presentation" onClick={onClose}>
@@ -74,10 +79,10 @@ export default function CitationPassageDialog({
             {subtitle ? <p className="citation-dialog-path">{subtitle}</p> : null}
           </div>
           <button type="button" className="citation-dialog-close" onClick={onClose}>
-            Close
+            {zh ? '關閉' : 'Close'}
           </button>
         </div>
-        {loading ? <p className="citation-dialog-status">Loading passage…</p> : null}
+        {loading ? <p className="citation-dialog-status">{zh ? '正在載入段落…' : 'Loading passage…'}</p> : null}
         {error && !passage ? <p className="citation-dialog-status">{error}</p> : null}
         {passage ? <pre className="citation-dialog-passage">{passage}</pre> : null}
       </div>

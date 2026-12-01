@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, NotebookPen } from 'lucide-react';
 import { toast } from 'sonner';
+import { questionLocaleFromLanguage } from '@/lib/chat/pinQuestions';
 import { getAuthHeaders } from '@/lib/utils/auth';
 import { uploadKnowledgeFile } from '@/lib/knowledge/uploadFile';
 import {
@@ -17,14 +18,19 @@ export default function SaveToNote({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const text = content.trim();
+  const zh =
+    questionLocaleFromLanguage(
+      typeof navigator !== 'undefined' ? navigator.language : undefined,
+    ) === 'zh-Hant';
+  const label = zh ? '儲存為筆記' : 'Save to note';
   if (!text) return null;
 
   return (
     <button
       type="button"
       className="save-to-note"
-      aria-label="Save to note"
-      title="Save to note"
+      aria-label={label}
+      title={label}
       disabled={saving}
       onClick={async () => {
         if (saving) return;
@@ -46,15 +52,15 @@ export default function SaveToNote({
             toast.error(
               typeof result.body.message === 'string'
                 ? result.body.message
-                : 'Could not save this note.',
+                : zh ? '無法儲存筆記。' : 'Could not save this note.',
             );
             return;
           }
           setSaved(true);
           dispatchKnowledgeTreeReload();
-          toast.success('Saved to notes');
+          toast.success(zh ? '已儲存到筆記' : 'Saved to notes');
         } catch {
-          toast.error('Could not save this note.');
+          toast.error(zh ? '無法儲存筆記。' : 'Could not save this note.');
         } finally {
           setSaving(false);
         }
