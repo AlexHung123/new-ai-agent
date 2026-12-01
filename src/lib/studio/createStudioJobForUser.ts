@@ -7,7 +7,7 @@ import { isStudioEnabled } from './config';
 import { StudioError, unavailableStudioError } from './errors';
 import { validateStudioJobPins } from './pins';
 import { createStudioJob } from './studioClient';
-import { STUDIO_PHASE1_TYPES, type StudioJob, type StudioPin } from './types';
+import { isStudioImplementedType, type StudioJob, type StudioPin } from './types';
 
 export type StudioChatRow = {
   id: string;
@@ -164,7 +164,7 @@ export async function createStudioJobForUser(input: {
   }
 
   const type = typeof input.body.type === 'string' ? input.body.type : '';
-  if (!(STUDIO_PHASE1_TYPES as readonly string[]).includes(type)) {
+  if (!isStudioImplementedType(type)) {
     throw new StudioError(
       400,
       'Studio type is not available.',

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
-import type { StudioPhase1Type, StudioPin } from '@/lib/studio/types';
+import type { StudioImplementedType, StudioPin } from '@/lib/studio/types';
 import {
   INFOGRAPHIC_DETAILS,
   INFOGRAPHIC_LANGUAGES,
@@ -33,7 +33,7 @@ export function StudioCustomiseDialog({
   onGenerate,
 }: {
   open: boolean;
-  type: StudioPhase1Type;
+  type: StudioImplementedType;
   pins: StudioPin[];
   busy?: boolean;
   error?: string | null;
@@ -41,7 +41,25 @@ export function StudioCustomiseDialog({
   onGenerate: (input: { instruction: string; pins: StudioPin[] }) => void;
 }) {
   const titleId = useId();
-  const isInfographic = type === 'infographic';
+  const showLayout =
+    type === 'infographic' || type === 'html_poster' || type === 'slides';
+  const showStyle = type === 'infographic' || type === 'html_poster';
+  const dialogTitle =
+    type === 'infographic'
+      ? 'Customise infographic'
+      : type === 'html_poster'
+        ? 'Customise HTML poster'
+        : type === 'report'
+          ? 'Customise report'
+          : type === 'quiz'
+            ? 'Customise quiz'
+            : type === 'flashcards'
+              ? 'Customise flashcards'
+              : type === 'mind_map'
+                ? 'Customise mind map'
+                : type === 'audio_overview'
+                  ? 'Customise audio overview'
+                  : 'Customise slide deck';
   const sortedPins = useMemo(() => sortStudioPins(pins), [pins]);
   const [language, setLanguage] = useState<string>('English');
   const [orientation, setOrientation] = useState<InfographicOrientation>('Square');
@@ -114,7 +132,7 @@ export function StudioCustomiseDialog({
       >
         <div className="studio-dialog-header">
           <h2 id={titleId}>
-            {isInfographic ? 'Customise infographic' : 'Customise HTML poster'}
+            {dialogTitle}
           </h2>
           <button
             type="button"
@@ -144,6 +162,7 @@ export function StudioCustomiseDialog({
           </select>
         </label>
 
+        {showLayout ? (
         <fieldset className="studio-dialog-field">
           <legend>Orientation</legend>
           <div className="studio-segmented" role="radiogroup" aria-label="Orientation">
@@ -163,17 +182,23 @@ export function StudioCustomiseDialog({
               </button>
             ))}
           </div>
-          {isInfographic ? (
+          {type === 'infographic' ? (
             <p className="studio-dialog-hint">
               Guides the layout of the content. Image resolution stays square.
             </p>
-          ) : (
+          ) : type === 'html_poster' ? (
             <p className="studio-dialog-hint">
               Guides the HTML layout. This is not a ComfyUI resolution setting.
             </p>
+          ) : (
+            <p className="studio-dialog-hint">
+              Guides the layout. This is not a ComfyUI resolution setting.
+            </p>
           )}
         </fieldset>
+        ) : null}
 
+        {showStyle ? (
         <fieldset className="studio-dialog-field">
           <legend>Visual style</legend>
           <div className="studio-style-row">
@@ -197,6 +222,7 @@ export function StudioCustomiseDialog({
             ))}
           </div>
         </fieldset>
+        ) : null}
 
         <fieldset className="studio-dialog-field">
           <legend>Level of detail</legend>
@@ -243,7 +269,23 @@ export function StudioCustomiseDialog({
         </fieldset>
 
         <label className="studio-dialog-field">
-          <span>{isInfographic ? 'Describe the infographic' : 'Describe the poster'}</span>
+          <span>
+            {type === 'infographic'
+              ? 'Describe the infographic'
+              : type === 'html_poster'
+                ? 'Describe the poster'
+                : type === 'report'
+                  ? 'Describe the report'
+                  : type === 'quiz'
+                    ? 'Describe the quiz'
+                    : type === 'flashcards'
+                      ? 'Describe the flashcards'
+                      : type === 'mind_map'
+                        ? 'Describe the mind map'
+                        : type === 'audio_overview'
+                          ? 'Describe the audio overview'
+                          : 'Describe the slide deck'}
+          </span>
           <textarea
             rows={4}
             value={description}
@@ -252,11 +294,7 @@ export function StudioCustomiseDialog({
               setDescription(event.target.value);
               persist(next);
             }}
-            placeholder={
-              isInfographic
-                ? 'Optional guidance for style, colour, or what to emphasise.'
-                : 'Optional guidance for tone, emphasis, or sections to include.'
-            }
+            placeholder="Optional guidance for tone, emphasis, or what to include."
           />
         </label>
 

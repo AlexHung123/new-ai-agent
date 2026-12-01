@@ -109,13 +109,13 @@ describe('createStudioJobForUser', () => {
     expect(createJob).not.toHaveBeenCalled();
   });
 
-  it('rejects quiz as unsupported_type', async () => {
+  it('rejects video_overview as unsupported_type', async () => {
     const createJob = vi.fn();
     await expect(
       createStudioJobForUser({
         userId: '1',
         chatId: 'c1',
-        body: { type: 'quiz' },
+        body: { type: 'video_overview' },
         loadChat: async () => chat,
         createJob,
       }),
@@ -125,6 +125,26 @@ describe('createStudioJobForUser', () => {
       message: 'Studio type is not available.',
     });
     expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it('accepts quiz as an implemented type', async () => {
+    const createJob = vi.fn(async () => ({ job: { ...job, type: 'quiz' as const } }));
+    const result = await createStudioJobForUser({
+      userId: '1',
+      chatId: 'c1',
+      body: { type: 'quiz' },
+      loadChat: async () => chat,
+      createJob,
+    });
+    expect(result.job.type).toBe('quiz');
+    expect(createJob).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({
+        type: 'quiz',
+        chatId: 'c1',
+        pins: [{ library: 'private', path: 'notes' }],
+      }),
+    );
   });
 
   it('accepts html_poster as a Phase 1 type', async () => {

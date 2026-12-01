@@ -5,6 +5,8 @@ import { getAuthHeaders } from '@/lib/utils/auth';
 import { appApiUrl } from '@/lib/studio/appPath';
 import type { StudioItem } from '@/lib/studio/types';
 import { StudioHtmlEmbed } from './StudioHtmlEmbed';
+import { StudioArtifactView } from './StudioArtifactView';
+import { isStudioImplementedType } from '@/lib/studio/types';
 
 export function isStudioImageItem(item?: StudioItem | null): boolean {
   if (!item) return false;
@@ -32,6 +34,23 @@ export function StudioItemPreview({
     (item?.content_type || '').includes('text/html')
   ) {
     return <StudioHtmlEmbed itemId={itemId} onBack={onBack} />;
+  }
+  if (
+    item &&
+    isStudioImplementedType(item.type) &&
+    item.type !== 'infographic' &&
+    item.type !== 'html_poster'
+  ) {
+    return (
+      <div className="studio-item-preview">
+        {onBack ? (
+          <button type="button" className="studio-html-embed-back" onClick={onBack}>
+            Back
+          </button>
+        ) : null}
+        <StudioArtifactView item={item} compact />
+      </div>
+    );
   }
   return <StudioInspectPreview itemId={itemId} title={item?.title} onBack={onBack} />;
 }

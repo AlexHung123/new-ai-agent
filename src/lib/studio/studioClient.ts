@@ -223,12 +223,16 @@ export async function getStudioHealth(
 export async function getStudioItemContent(
   userId: string,
   id: string,
-  opts?: { download?: boolean },
+  opts?: { download?: boolean; export?: string; file?: string },
   deps?: StudioClientDeps,
 ): Promise<{ bytes: Uint8Array; contentType: string; headers: Headers }> {
   const { fetch: doFetch, config } = depsOf(deps);
   if (!isStudioEnabled(config)) throw unavailableStudioError();
-  const qs = opts?.download ? '?download=1' : '';
+  const params = new URLSearchParams();
+  if (opts?.download) params.set('download', '1');
+  if (opts?.export) params.set('export', opts.export);
+  if (opts?.file) params.set('file', opts.file);
+  const qs = params.toString() ? `?${params.toString()}` : '';
   try {
     const res = await doFetch(
       `${config.baseUrl}/v1/studio/items/${encodeURIComponent(id)}/content${qs}`,

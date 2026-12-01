@@ -6,6 +6,7 @@ import { getAuthHeaders } from '@/lib/utils/auth';
 import { appApiUrl } from '@/lib/studio/appPath';
 import type { StudioItem } from '@/lib/studio/types';
 import { isStudioImageItem } from './StudioItemPreview';
+import { StudioArtifactView } from './StudioArtifactView';
 
 export function StudioLightbox({
   item,
@@ -15,6 +16,10 @@ export function StudioLightbox({
   onClose: () => void;
 }) {
   const isImage = isStudioImageItem(item);
+  const isHtml =
+    item.type === 'html_poster' ||
+    (!isImage && (item.content_type || '').includes('text/html'));
+  const isInteractive = !isImage && !isHtml;
   const [zoom, setZoom] = useState(1);
   const [url, setUrl] = useState<string | null>(null);
   const [html, setHtml] = useState<string | null>(null);
@@ -35,6 +40,11 @@ export function StudioLightbox({
     setUrl(null);
     setHtml(null);
     setError(null);
+    if (isInteractive) {
+      return () => {
+        cancelled = true;
+      };
+    }
     void (async () => {
       try {
         const res = await fetch(
@@ -61,7 +71,7 @@ export function StudioLightbox({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [item.id, isImage]);
+  }, [item.id, isImage, isInteractive]);
 
   return (
     <div className="studio-lightbox-backdrop" role="presentation" onClick={onClose}>
@@ -99,6 +109,10 @@ export function StudioLightbox({
         </div>
         {error ? (
           <p className="studio-lightbox-error">{error}</p>
+        ) : isInteractive ? (
+          <div className="studio-lightbox-artifact">
+            <StudioArtifactView item={item} />
+          </div>
         ) : isImage && url ? (
           <div className="studio-lightbox-canvas">
             <img

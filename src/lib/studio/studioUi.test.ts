@@ -107,15 +107,27 @@ describe('studio UI contracts', () => {
     expect(nav).not.toMatch(/\bShare\b/);
   });
 
-  it('uses a two-column action grid with only Phase 1 types', () => {
+  it('uses a two-column action grid with implemented types and video coming soon', () => {
     const buttons = readSrc('../../components/studio/StudioTypeButtons.tsx');
     expect(buttons).toMatch(/studio-type-grid/);
     expect(buttons).toMatch(/studio-type-card/);
     expect(buttons).toMatch(/type: 'infographic'/);
     expect(buttons).toMatch(/type: 'html_poster'/);
-    expect(buttons).not.toMatch(
-      /Audio Overview|Mind Map|Flashcards|Quiz|Slide deck|Video Overview/,
-    );
+    expect(buttons).toMatch(/type: 'report'/);
+    expect(buttons).toMatch(/type: 'quiz'/);
+    expect(buttons).toMatch(/type: 'flashcards'/);
+    expect(buttons).toMatch(/type: 'mind_map'/);
+    expect(buttons).toMatch(/type: 'audio_overview'/);
+    expect(buttons).toMatch(/type: 'slides'/);
+    expect(buttons).toMatch(/Audio overview/);
+    expect(buttons).toMatch(/Mind map/);
+    expect(buttons).toMatch(/Flashcards/);
+    expect(buttons).toMatch(/Quiz/);
+    expect(buttons).toMatch(/Slide deck/);
+    expect(buttons).toMatch(/Video overview/);
+    expect(buttons).toMatch(/Coming soon/);
+    expect(buttons).toMatch(/className="studio-type-card is-soon"/);
+    expect(buttons).toMatch(/disabled\s+title="Coming soon"/);
   });
 
   it('lists artifacts with a type icon, title, source count and relative time', () => {
@@ -202,5 +214,25 @@ describe('studio stale regenerate and FILES source controls', () => {
     expect(rail).toMatch(/onQuickRegenerate/);
     expect(rail).toMatch(/previousItemId: item.id/);
     expect(rail).toMatch(/EMPTY_PINS_COPY_ZH/);
+  });
+});
+
+describe('studio phase 4 viewers', () => {
+  it('renders interactive viewers for report, quiz, flashcards, mind map, audio and slides', () => {
+    const view = readSrc('../../components/studio/StudioArtifactView.tsx');
+    const lightbox = readSrc('../../components/studio/StudioLightbox.tsx');
+    const preview = readSrc('../../components/studio/StudioItemPreview.tsx');
+    expect(view).toMatch(/StudioQuizView/);
+    expect(view).toMatch(/is-correct/);
+    expect(view).toMatch(/Flip card/);
+    expect(view).toMatch(/is-flipped/);
+    expect(view).toMatch(/aria-expanded/);
+    expect(view).toMatch(/content\?file=audio/);
+    expect(view).toMatch(/Start slideshow/);
+    expect(view).toMatch(/export=\$\{format\}/);
+    expect(view).toMatch(/Download PDF/);
+    expect(view).toMatch(/Download PPTX/);
+    expect(lightbox).toMatch(/StudioArtifactView/);
+    expect(preview).toMatch(/StudioArtifactView/);
   });
 });

@@ -34,6 +34,7 @@ export const STUDIO_STAGE_LABELS: Record<string, string> = {
   generate: 'Generating',
   validate: 'Validating',
   upload: 'Saving',
+  tts: 'Speaking',
 };
 
 export type InfographicInstructionInput = {

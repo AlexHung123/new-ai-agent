@@ -25,9 +25,16 @@ export async function GET(
   if (!itemId) {
     return NextResponse.json({ message: 'item id is required' }, { status: 400 });
   }
-  const download = new URL(req.url).searchParams.get('download') === '1';
+  const search = new URL(req.url).searchParams;
+  const download = search.get('download') === '1';
+  const exported = search.get('export') || undefined;
+  const file = search.get('file') || undefined;
   try {
-    const result = await getStudioItemContent(userId, itemId, { download });
+    const result = await getStudioItemContent(userId, itemId, {
+      download,
+      export: exported,
+      file,
+    });
     const headers = new Headers();
     headers.set('Content-Type', result.contentType);
     headers.set('Cache-Control', 'private, no-store');

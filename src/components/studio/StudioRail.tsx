@@ -5,10 +5,10 @@ import { useChat } from '@/lib/hooks/useChat';
 import { parseKnowledgePins } from '@/lib/knowledge/library';
 import { getAuthHeaders } from '@/lib/utils/auth';
 import { appApiUrl } from '@/lib/studio/appPath';
-import type { StudioItem, StudioPhase1Type, StudioPin } from '@/lib/studio/types';
-import { STUDIO_PHASE1_TYPES } from '@/lib/studio/types';
+import type { StudioItem, StudioImplementedType, StudioPin } from '@/lib/studio/types';
+import { isStudioImplementedType } from '@/lib/studio/types';
+import { studioDownloadFilename } from '@/lib/studio/artifacts';
 import { useRightPanel } from '../RightPanelContext';
-import { isStudioImageItem } from './StudioItemPreview';
 import { StudioItemList } from './StudioItemList';
 import { StudioTypeButtons } from './StudioTypeButtons';
 import { StudioCustomiseDialog } from './StudioCustomiseDialog';
@@ -26,7 +26,7 @@ export default function StudioRail() {
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [customiseType, setCustomiseType] = useState<StudioPhase1Type | null>(null);
+  const [customiseType, setCustomiseType] = useState<StudioImplementedType | null>(null);
   const [regenerateItemId, setRegenerateItemId] = useState<string | undefined>();
   const [lightboxItem, setLightboxItem] = useState<StudioItem | null>(null);
   const [renameItem, setRenameItem] = useState<StudioItem | null>(null);
@@ -37,7 +37,7 @@ export default function StudioRail() {
       typeof navigator !== 'undefined' ? navigator.language : undefined,
     ) === 'zh-Hant';
   const hasPins = pins.length > 0;
-  const typeBusy = (type: StudioPhase1Type) =>
+  const typeBusy = (type: StudioImplementedType) =>
     studioItems.some(
       (item) =>
         item.type === type &&
@@ -49,7 +49,7 @@ export default function StudioRail() {
       : actionError || studioItemsError;
 
   const createJob = async (input: {
-    type: StudioPhase1Type;
+    type: StudioImplementedType;
     instruction?: string;
     pins?: StudioPin[];
     previousItemId?: string;
@@ -105,9 +105,7 @@ export default function StudioRail() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = isStudioImageItem(item)
-        ? `${item.title || item.id}.png`
-        : `${item.title || item.id}.html`;
+      a.download = studioDownloadFilename(item);
       a.click();
       URL.revokeObjectURL(url);
     } catch (error) {
@@ -168,7 +166,7 @@ export default function StudioRail() {
     }
   };
 
-  const openCustomise = (type: StudioPhase1Type, previousItemId?: string) => {
+  const openCustomise = (type: StudioImplementedType, previousItemId?: string) => {
     setActionError(null);
     setRegenerateItemId(previousItemId);
     setCustomiseType(type);
@@ -188,6 +186,12 @@ export default function StudioRail() {
         busyTypes={{
           infographic: typeBusy('infographic'),
           html_poster: typeBusy('html_poster'),
+          report: typeBusy('report'),
+          quiz: typeBusy('quiz'),
+          flashcards: typeBusy('flashcards'),
+          mind_map: typeBusy('mind_map'),
+          audio_overview: typeBusy('audio_overview'),
+          slides: typeBusy('slides'),
         }}
         onCreate={(type) => openCustomise(type)}
       />
@@ -202,17 +206,17 @@ export default function StudioRail() {
         }}
         onDelete={(item) => void deleteItem(item)}
         onRegenerate={(item) => {
-          if (!(STUDIO_PHASE1_TYPES as readonly string[]).includes(item.type)) {
+          if (!isStudioImplementedType(item.type)) {
             return;
           }
-          openCustomise(item.type as StudioPhase1Type, item.id);
+          openCustomise(item.type, item.id);
         }}
         onQuickRegenerate={(item) => {
-          if (!(STUDIO_PHASE1_TYPES as readonly string[]).includes(item.type)) {
+          if (!isStudioImplementedType(item.type)) {
             return;
           }
           void createJob({
-            type: item.type as StudioPhase1Type,
+            type: item.type,
             instruction: item.instruction || undefined,
             pins: hasPins ? pins : item.pins,
             previousItemId: item.id,

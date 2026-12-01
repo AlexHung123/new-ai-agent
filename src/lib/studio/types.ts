@@ -17,6 +17,22 @@ export const STUDIO_TYPES = [
 export type StudioType = (typeof STUDIO_TYPES)[number];
 export const STUDIO_PHASE1_TYPES = ['infographic', 'html_poster'] as const;
 export type StudioPhase1Type = (typeof STUDIO_PHASE1_TYPES)[number];
+export const STUDIO_IMPLEMENTED_TYPES = [
+  'infographic',
+  'html_poster',
+  'report',
+  'quiz',
+  'flashcards',
+  'mind_map',
+  'audio_overview',
+  'slides',
+] as const;
+export type StudioImplementedType = (typeof STUDIO_IMPLEMENTED_TYPES)[number];
+export function isStudioImplementedType(
+  value: string,
+): value is StudioImplementedType {
+  return (STUDIO_IMPLEMENTED_TYPES as readonly string[]).includes(value);
+}
 
 export type StudioPin = { library: 'private' | 'public'; path: string };
 

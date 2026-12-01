@@ -173,6 +173,30 @@ describe('getStudioItemContent', () => {
     expect(result.contentType).toMatch(/image\/png/);
     expect(result.bytes).toEqual(png);
   });
+
+  it('forwards export and file query params', async () => {
+    const fetchFn = vi.fn(async (url: string) => {
+      return new Response(new Uint8Array([1, 2, 3]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/pdf' },
+      });
+    });
+    await getStudioItemContent(
+      '1',
+      'item1',
+      { export: 'pdf', download: true },
+      { fetch: fetchFn, config },
+    );
+    expect(String(fetchFn.mock.calls[0][0])).toMatch(/export=pdf/);
+    expect(String(fetchFn.mock.calls[0][0])).toMatch(/download=1/);
+    await getStudioItemContent(
+      '1',
+      'item1',
+      { file: 'audio' },
+      { fetch: fetchFn, config },
+    );
+    expect(String(fetchFn.mock.calls[1][0])).toMatch(/file=audio/);
+  });
 });
 
 describe('stripStudioItem', () => {
