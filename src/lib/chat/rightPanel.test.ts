@@ -40,8 +40,9 @@ describe('right panel width', () => {
   it('clamps to the min width and leaves room for chat', () => {
     expect(clampRightPanelWidth(100, 1600)).toBe(RIGHT_PANEL_MIN_WIDTH);
     expect(clampRightPanelWidth(2000, 1600)).toBe(1600 - 420);
-    expect(defaultRightPanelWidth(1800)).toBe(600);
-    expect(defaultRightPanelWidth(1600)).toBe(533);
+    expect(defaultRightPanelWidth(1800)).toBe(RIGHT_PANEL_DEFAULT_WIDTH);
+    expect(defaultRightPanelWidth(1600)).toBe(RIGHT_PANEL_DEFAULT_WIDTH);
+    expect(defaultRightPanelWidth(1852)).toBe(560);
     expect(defaultRightPanelWidth(600)).toBe(RIGHT_PANEL_MIN_WIDTH);
   });
 

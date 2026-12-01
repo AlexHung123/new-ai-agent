@@ -1832,7 +1832,7 @@
 }
 
 .right-panel-container.right-panel-open {
-  width: var(--right-panel-width, 33.333vw);
+  width: var(--right-panel-width, 560px);
   min-width: 300px;
   margin: var(--wiki-pane-gap, 0.75rem) var(--wiki-pane-gap, 0.75rem)
     var(--wiki-pane-gap, 0.75rem) 0;
@@ -1852,7 +1852,7 @@
 .right-panel-inner {
   display: flex;
   flex-direction: column;
-  width: var(--right-panel-width, 33.333vw);
+  width: var(--right-panel-width, 560px);
   min-width: 300px;
   height: 100%;
   min-height: 0;
