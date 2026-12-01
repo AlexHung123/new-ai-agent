@@ -3287,9 +3287,10 @@ body:has(.html-close-itms) .document-preview-tabs {
 }
 
 .studio-rail-title {
-  margin: 0;
-  font-size: 0.95rem;
+  margin: 0 0 0.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
+  color: var(--wiki-text, #0f172a);
 }
 
 .studio-rail-empty,
@@ -3327,6 +3328,58 @@ body:has(.html-close-itms) .document-preview-tabs {
   cursor: not-allowed;
 }
 
+.studio-type-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.studio-type-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.95rem 0.9rem 0.85rem;
+  border: 1px solid var(--wiki-border);
+  border-radius: 0.85rem;
+  background: var(--wiki-surface, #fff);
+  color: var(--wiki-text, #0f172a);
+  text-align: left;
+  cursor: pointer;
+  min-height: 5.5rem;
+}
+
+.studio-type-card:hover:not(:disabled) {
+  border-color: var(--wiki-primary, #0071cd);
+}
+
+.studio-type-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.studio-type-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 0.6rem;
+  color: var(--wiki-primary, #0071cd);
+  background: color-mix(in srgb, var(--wiki-primary, #0071cd) 12%, transparent);
+}
+
+.studio-type-card-icon.is-html_poster {
+  color: #0f766e;
+  background: color-mix(in srgb, #0f766e 12%, transparent);
+}
+
+.studio-type-card-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
 .studio-item-list {
   list-style: none;
   margin: 0;
@@ -3340,11 +3393,42 @@ body:has(.html-close-itms) .document-preview-tabs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.75rem;
+  gap: 0.65rem 0.8rem;
   border: 1px solid var(--wiki-border);
-  border-radius: 0.5rem;
-  padding: 0.55rem 0.7rem;
+  border-radius: 0.85rem;
+  padding: 0.7rem 0.8rem;
   background: var(--wiki-surface, #fff);
+}
+
+.studio-item-icon {
+  width: 2.1rem;
+  height: 2.1rem;
+  flex: 0 0 auto;
+  border-radius: 0.55rem;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--wiki-primary, #0071cd) 18%, #fff), #fff)
+      padding-box,
+    var(--wiki-primary, #0071cd);
+  position: relative;
+}
+
+.studio-item-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0.55rem 0.45rem 0.4rem;
+  border-radius: 0.15rem;
+  background: var(--wiki-primary, #0071cd);
+  opacity: 0.7;
+}
+
+.studio-item-icon.is-html_poster {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #0f766e 18%, #fff), #fff) padding-box,
+    #0f766e;
+}
+
+.studio-item-icon.is-html_poster::after {
+  background: #0f766e;
 }
 
 .studio-item-main {
@@ -3415,4 +3499,210 @@ body:has(.html-close-itms) .document-preview-tabs {
   border: 1px solid var(--wiki-border);
   border-radius: 0.5rem;
   background: #fff;
+}
+
+.studio-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: color-mix(in srgb, #0f172a 28%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.studio-dialog {
+  width: min(32rem, 100%);
+  max-height: min(44rem, calc(100vh - 2.5rem));
+  overflow: auto;
+  background: var(--wiki-surface, #fff);
+  color: var(--wiki-text, #0f172a);
+  border: 1px solid var(--wiki-border);
+  border-radius: 1rem;
+  padding: 1.15rem 1.2rem 1.1rem;
+  box-shadow: 0 16px 40px color-mix(in srgb, #0f172a 16%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.studio-dialog-sm {
+  width: min(24rem, 100%);
+}
+
+.studio-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.studio-dialog-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.studio-dialog-close {
+  border: 0;
+  background: transparent;
+  color: var(--wiki-muted, #64748b);
+  cursor: pointer;
+  padding: 0.2rem;
+  border-radius: 0.4rem;
+}
+
+.studio-dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.studio-dialog-field > span,
+.studio-dialog-field > legend {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0;
+}
+
+.studio-dialog-field select,
+.studio-dialog-field textarea {
+  width: 100%;
+  border: 1px solid var(--wiki-border);
+  border-radius: 0.55rem;
+  background: var(--wiki-surface, #fff);
+  color: inherit;
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.studio-dialog-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--wiki-muted, #64748b);
+}
+
+.studio-dialog-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 0.85rem;
+}
+
+.studio-segmented {
+  display: flex;
+  border: 1px solid var(--wiki-border);
+  border-radius: 0.7rem;
+  overflow: hidden;
+}
+
+.studio-segmented button {
+  flex: 1 1 0;
+  border: 0;
+  background: transparent;
+  padding: 0.5rem 0.4rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+  color: var(--wiki-text, #0f172a);
+}
+
+.studio-segmented button + button {
+  border-left: 1px solid var(--wiki-border);
+}
+
+.studio-segmented button.is-selected {
+  background: color-mix(in srgb, var(--wiki-primary, #0071cd) 14%, #fff);
+  font-weight: 600;
+}
+
+.studio-style-row {
+  display: flex;
+  gap: 0.55rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+.studio-style-card {
+  flex: 0 0 6.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  border: 1px solid var(--wiki-border);
+  border-radius: 0.7rem;
+  background: var(--wiki-surface, #fff);
+  padding: 0.45rem 0.45rem 0.5rem;
+  font-size: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.studio-style-card.is-selected {
+  border-color: var(--wiki-primary, #0071cd);
+  box-shadow: 0 0 0 1px var(--wiki-primary, #0071cd);
+}
+
+.studio-style-swatch {
+  display: block;
+  height: 3.1rem;
+  border-radius: 0.45rem;
+  background: linear-gradient(135deg, #dbeafe, #93c5fd 55%, #1d4ed8);
+}
+
+.studio-style-card.is-kawaii .studio-style-swatch {
+  background: linear-gradient(135deg, #fce7f3, #fb7185);
+}
+
+.studio-style-card.is-clay .studio-style-swatch {
+  background: linear-gradient(135deg, #fed7aa, #c2410c);
+}
+
+.studio-style-card.is-sketch-note .studio-style-swatch {
+  background: repeating-linear-gradient(
+    -18deg,
+    #e2e8f0,
+    #e2e8f0 6px,
+    #f8fafc 6px,
+    #f8fafc 12px
+  );
+}
+
+.studio-style-card.is-anime .studio-style-swatch {
+  background: linear-gradient(135deg, #c4b5fd, #6366f1 55%, #1e1b4b);
+}
+
+.studio-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.studio-dialog-secondary,
+.studio-dialog-primary {
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.studio-dialog-secondary {
+  border: 1px solid var(--wiki-border);
+  background: transparent;
+  color: inherit;
+}
+
+.studio-dialog-primary {
+  border: 0;
+  background: var(--wiki-primary, #0071cd);
+  color: #fff;
+}
+
+.studio-dialog-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

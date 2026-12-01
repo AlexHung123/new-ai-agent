@@ -7,6 +7,7 @@ const {
   createStudioJob,
   getStudioJob,
   loadStudioChat,
+  getStudioChat,
   listStudioItems,
   getStudioItem,
   deleteStudioItem,
@@ -18,6 +19,7 @@ const {
   createStudioJob: vi.fn(),
   getStudioJob: vi.fn(),
   loadStudioChat: vi.fn(),
+  getStudioChat: vi.fn(),
   listStudioItems: vi.fn(),
   getStudioItem: vi.fn(),
   deleteStudioItem: vi.fn(),
@@ -37,6 +39,7 @@ vi.mock('./studioClient', () => ({
 vi.mock('./createStudioJobForUser', () => ({
   createStudioJobForUser,
   loadStudioChat,
+  getStudioChat,
 }));
 
 vi.mock('./config', async () => {
@@ -63,6 +66,7 @@ beforeEach(() => {
   createStudioJob.mockReset();
   getStudioJob.mockReset();
   loadStudioChat.mockReset();
+  getStudioChat.mockReset();
   listStudioItems.mockReset();
   getStudioItem.mockReset();
   deleteStudioItem.mockReset();
@@ -224,22 +228,35 @@ describe('studio items routes', () => {
     expect(listStudioItems).not.toHaveBeenCalled();
   });
 
-  it('GET items 404 when chat is missing', async () => {
-    const { StudioError } = await import('./errors');
-    loadStudioChat.mockRejectedValue(
-      new StudioError(404, 'Chat not found.', 'not_found'),
-    );
+  it('GET items returns an empty list when the chat row is not persisted yet', async () => {
+    getStudioChat.mockResolvedValue(null);
     const res = await GET_ITEMS(
       req('http://localhost/itms/ai/api/studio/items?chatId=missing', {
         userId: '1',
       }),
     );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ items: [] });
+    expect(listStudioItems).not.toHaveBeenCalled();
+  });
+
+  it('GET items 404 when the chat belongs to another user', async () => {
+    const { StudioError } = await import('./errors');
+    getStudioChat.mockRejectedValue(
+      new StudioError(404, 'Chat not found.', 'not_found'),
+    );
+    const res = await GET_ITEMS(
+      req('http://localhost/itms/ai/api/studio/items?chatId=c1', {
+        userId: '1',
+      }),
+    );
     expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({ message: 'Chat not found.' });
     expect(listStudioItems).not.toHaveBeenCalled();
   });
 
   it('GET items strips dochub_file_id even if upstream returns it', async () => {
-    loadStudioChat.mockResolvedValue({
+    getStudioChat.mockResolvedValue({
       id: 'c1',
       userId: '1',
       focusMode: 'agentKnowledge',

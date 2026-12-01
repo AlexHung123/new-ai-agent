@@ -2,7 +2,7 @@ import db from '@/lib/db';
 import { chats } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { isKnowledgeFocusMode } from '@/lib/agents';
-import { parseKnowledgePins } from '@/lib/knowledge/library';
+import { formatKnowledgePins, parseKnowledgePins } from '@/lib/knowledge/library';
 import { isStudioEnabled } from './config';
 import { StudioError, unavailableStudioError } from './errors';
 import { validateStudioJobPins } from './pins';
@@ -23,26 +23,91 @@ export type CreateStudioJobBody = {
   pins?: StudioPin[];
   previousItemId?: string;
   chatId?: string;
+  focusMode?: string;
 };
 
 const MAX_TITLE_CHARS = 200;
 const MAX_INSTRUCTION_CHARS = 4096;
 
-export async function loadStudioChat(
-  userId: string,
-  chatId: string,
-): Promise<StudioChatRow> {
-  const row = await db.query.chats.findFirst({
-    where: eq(chats.id, chatId),
-  });
-  if (!row || row.userId !== userId) {
-    throw new StudioError(404, 'Chat not found.', 'not_found');
-  }
+function toStudioChatRow(row: {
+  id: string;
+  userId: string;
+  focusMode: string;
+  knowledgeFolder?: string | null;
+}): StudioChatRow {
   return {
     id: row.id,
     userId: row.userId,
     focusMode: row.focusMode,
     knowledgeFolder: row.knowledgeFolder ?? null,
+  };
+}
+
+/** Returns null when the chat row has not been persisted yet (new client-side chat). */
+export async function getStudioChat(
+  userId: string,
+  chatId: string,
+): Promise<StudioChatRow | null> {
+  const row = await db.query.chats.findFirst({
+    where: eq(chats.id, chatId),
+  });
+  if (!row) return null;
+  if (row.userId !== userId) {
+    throw new StudioError(404, 'Chat not found.', 'not_found');
+  }
+  return toStudioChatRow(row);
+}
+
+export async function loadStudioChat(
+  userId: string,
+  chatId: string,
+): Promise<StudioChatRow> {
+  const chat = await getStudioChat(userId, chatId);
+  if (!chat) {
+    throw new StudioError(404, 'Chat not found.', 'not_found');
+  }
+  return chat;
+}
+
+export async function ensureStudioChat(input: {
+  userId: string;
+  chatId: string;
+  focusMode?: string;
+  knowledgeFolder?: string | null;
+  title?: string;
+}): Promise<StudioChatRow> {
+  const existing = await getStudioChat(input.userId, input.chatId);
+  if (existing) {
+    if (
+      input.knowledgeFolder !== undefined &&
+      input.knowledgeFolder !== existing.knowledgeFolder
+    ) {
+      await db
+        .update(chats)
+        .set({ knowledgeFolder: input.knowledgeFolder })
+        .where(eq(chats.id, input.chatId));
+      return { ...existing, knowledgeFolder: input.knowledgeFolder };
+    }
+    return existing;
+  }
+  const focusMode =
+    input.focusMode && isKnowledgeFocusMode(input.focusMode)
+      ? input.focusMode
+      : 'agentKnowledge';
+  await db.insert(chats).values({
+    id: input.chatId,
+    title: (input.title || '').trim() || 'New chat',
+    userId: input.userId,
+    createdAt: new Date().toString(),
+    focusMode,
+    knowledgeFolder: input.knowledgeFolder ?? null,
+    files: [],
+  });
+  return {
+    id: input.chatId,
+    userId: input.userId,
+    focusMode,
+    knowledgeFolder: input.knowledgeFolder ?? null,
   };
 }
 
@@ -64,15 +129,31 @@ export async function createStudioJobForUser(input: {
   chatId: string;
   body: CreateStudioJobBody;
   loadChat?: (chatId: string) => Promise<StudioChatRow | null>;
+  ensureChat?: typeof ensureStudioChat;
   createJob?: typeof createStudioJob;
 }): Promise<{ job: StudioJob }> {
   if (!isStudioEnabled()) throw unavailableStudioError();
 
   const loadChat = input.loadChat ?? defaultLoadChat;
+  const ensureChat = input.ensureChat ?? ensureStudioChat;
   const createJob = input.createJob ?? createStudioJob;
-  const chat = await loadChat(input.chatId);
-  if (!chat || chat.userId !== input.userId) {
+  let chat = await loadChat(input.chatId);
+  if (chat && chat.userId !== input.userId) {
     throw new StudioError(404, 'Chat not found.', 'not_found');
+  }
+  if (!chat) {
+    const pinFolder = Array.isArray(input.body.pins)
+      ? formatKnowledgePins(
+          input.body.pins.map((pin) => ({ library: pin.library, path: pin.path })),
+        ) || null
+      : null;
+    chat = await ensureChat({
+      userId: input.userId,
+      chatId: input.chatId,
+      focusMode: input.body.focusMode,
+      knowledgeFolder: pinFolder,
+      title: typeof input.body.title === 'string' ? input.body.title : undefined,
+    });
   }
   if (!isKnowledgeFocusMode(chat.focusMode)) {
     throw new StudioError(

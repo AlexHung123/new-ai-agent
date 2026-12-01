@@ -23,6 +23,7 @@ import {
   type StudioItem,
 } from '@/lib/studio/types';
 import { getAuthHeaders } from '@/lib/utils/auth';
+import { appApiUrl } from '@/lib/studio/appPath';
 import {
   activeTabAfterClose,
   closePreviewTab as removePreviewTab,
@@ -302,7 +303,7 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
     }
     try {
       const res = await fetch(
-        `/itms/ai/api/studio/items?chatId=${encodeURIComponent(requestedChatId)}`,
+        appApiUrl(`/api/studio/items?chatId=${encodeURIComponent(requestedChatId)}`),
         { headers: getAuthHeaders() },
       );
       const body = await res.json().catch(() => null);
@@ -344,7 +345,7 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch('/itms/ai/api/studio/health', {
+        const res = await fetch(appApiUrl('/api/studio/health'), {
           headers: getAuthHeaders(),
         });
         if (cancelled) return;

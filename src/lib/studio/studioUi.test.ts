@@ -53,10 +53,9 @@ describe('studio UI contracts', () => {
     expect(rail).toMatch(/status === ['"]queued['"]/);
     expect(rail).toMatch(/status === ['"]running['"]/);
     expect(rail).toMatch(/busyTypes=\{\{/);
-    expect(buttons).toMatch(/onCreate\('infographic'\)/);
-    expect(buttons).toMatch(/onCreate\('html_poster'\)/);
+    expect(buttons).toMatch(/onCreate\(cell\.type\)/);
     expect(buttons).toMatch(/HTML poster/);
-    expect(buttons).toMatch(/busyTypes\?\.infographic/);
+    expect(buttons).toMatch(/busyTypes\?\.\[cell\.type\]/);
   });
 
   it('FILES header has a Studio recovery control', () => {
@@ -102,5 +101,61 @@ describe('studio UI contracts', () => {
     const nav = readSrc('../../components/Navbar.tsx');
     expect(nav).toMatch(/\bPlus\b/);
     expect(nav).not.toMatch(/\bShare\b/);
+  });
+
+  it('uses a two-column action grid with only Phase 1 types', () => {
+    const buttons = readSrc('../../components/studio/StudioTypeButtons.tsx');
+    expect(buttons).toMatch(/studio-type-grid/);
+    expect(buttons).toMatch(/studio-type-card/);
+    expect(buttons).toMatch(/type: 'infographic'/);
+    expect(buttons).toMatch(/type: 'html_poster'/);
+    expect(buttons).not.toMatch(
+      /Audio Overview|Mind Map|Flashcards|Quiz|Slide deck|Video Overview/,
+    );
+  });
+
+  it('lists artifacts with a type icon, title, source count and relative time', () => {
+    const list = readSrc('../../components/studio/StudioItemList.tsx');
+    expect(list).toMatch(/studio-item-icon/);
+    expect(list).toMatch(/source_count === 1 \? 'source' : 'sources'/);
+    expect(list).toMatch(/relativeTime/);
+  });
+
+  it('opens a customise dialog before creating an infographic', () => {
+    const rail = readSrc('../../components/studio/StudioRail.tsx');
+    const dialog = readSrc('../../components/studio/StudioInfographicDialog.tsx');
+    expect(rail).toMatch(/StudioInfographicDialog/);
+    expect(rail).toMatch(/setInfographicOpen\(true\)/);
+    expect(rail).toMatch(/pins:/);
+    expect(rail).toMatch(/focusMode/);
+    expect(rail).toMatch(/visibleError/);
+    expect(dialog).toMatch(/Customise infographic/);
+    expect(dialog).toMatch(/Language/);
+    expect(dialog).toMatch(/Orientation/);
+    expect(dialog).toMatch(/Visual style/);
+    expect(dialog).toMatch(/Level of detail/);
+    expect(dialog).toMatch(/Sources/);
+    expect(dialog).toMatch(/Describe the infographic/);
+    expect(dialog).toMatch(/Generate later/);
+    expect(dialog).toMatch(/Generate now/);
+    expect(dialog).toMatch(/buildInfographicInstruction/);
+    expect(dialog).toMatch(/Image resolution stays square/);
+  });
+
+  it('keeps HTML poster on a smaller optional-guidance dialog', () => {
+    const rail = readSrc('../../components/studio/StudioRail.tsx');
+    const dialog = readSrc('../../components/studio/StudioHtmlPosterDialog.tsx');
+    expect(rail).toMatch(/StudioHtmlPosterDialog/);
+    expect(dialog).toMatch(/HTML poster/);
+    expect(dialog).toMatch(/Optional guidance/);
+    expect(dialog).toMatch(/Generate now/);
+  });
+
+  it('does not invent Comfy ResolutionSelector strings in the client instruction', () => {
+    const src = readSrc('./instruction.ts');
+    expect(src).toMatch(/Orientation: \$\{input\.orientation/);
+    expect(src).not.toMatch(/1:1 \(Square\)/);
+    expect(src).not.toMatch(/ResolutionSelector/);
+    expect(src).not.toMatch(/aspect_ratio/);
   });
 });

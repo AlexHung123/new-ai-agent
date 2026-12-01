@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getAuthHeaders } from '@/lib/utils/auth';
+import { appApiUrl } from '@/lib/studio/appPath';
 import type { StudioItem } from '@/lib/studio/types';
 import { StudioHtmlEmbed } from './StudioHtmlEmbed';
 
@@ -55,7 +56,7 @@ function StudioInspectPreview({
     void (async () => {
       try {
         const res = await fetch(
-          `/itms/ai/api/studio/items/${encodeURIComponent(itemId)}/content`,
+          appApiUrl(`/api/studio/items/${encodeURIComponent(itemId)}/content`),
           { headers: getAuthHeaders() },
         );
         if (!res.ok) throw new Error(`Could not load artifact (${res.status})`);
@@ -129,7 +130,7 @@ export function StudioImageEmbed({
     void (async () => {
       try {
         const res = await fetch(
-          `/itms/ai/api/studio/items/${encodeURIComponent(itemId)}/content`,
+          appApiUrl(`/api/studio/items/${encodeURIComponent(itemId)}/content`),
           { headers: getAuthHeaders() },
         );
         if (!res.ok) throw new Error(`Could not load artifact (${res.status})`);

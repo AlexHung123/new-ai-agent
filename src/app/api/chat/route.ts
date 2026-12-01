@@ -118,7 +118,11 @@ const handleHistorySave = async (
     const nextKnowledgeFolder = isKnowledgeFocusMode(focusMode)
       ? formatKnowledgePins(parseKnowledgePins(knowledgeFolder)) || null
       : undefined;
-    if (patch || nextKnowledgeFolder !== undefined) {
+    const nextTitle =
+      !chat.title || chat.title === 'New chat'
+        ? message.content.trim() || 'Image'
+        : undefined;
+    if (patch || nextKnowledgeFolder !== undefined || nextTitle) {
       await db
         .update(chats)
         .set({
@@ -133,6 +137,7 @@ const handleHistorySave = async (
           ...(nextKnowledgeFolder !== undefined
             ? { knowledgeFolder: nextKnowledgeFolder }
             : {}),
+          ...(nextTitle ? { title: nextTitle } : {}),
         })
         .where(eq(chats.id, message.chatId));
     }

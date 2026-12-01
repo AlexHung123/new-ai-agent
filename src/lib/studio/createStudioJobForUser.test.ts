@@ -34,18 +34,30 @@ beforeEach(() => {
 });
 
 describe('createStudioJobForUser', () => {
-  it('throws 404 when chat is missing', async () => {
-    const createJob = vi.fn();
-    await expect(
-      createStudioJobForUser({
+  it('creates a chat row when the client chat has not been persisted yet', async () => {
+    const createJob = vi.fn(async () => ({ job }));
+    const ensureChat = vi.fn(async () => chat);
+    const result = await createStudioJobForUser({
+      userId: '1',
+      chatId: 'c1',
+      body: {
+        type: 'infographic',
+        pins: [{ library: 'private', path: 'notes' }],
+        focusMode: 'agentKnowledge',
+      },
+      loadChat: async () => null,
+      ensureChat,
+      createJob,
+    });
+    expect(ensureChat).toHaveBeenCalledWith(
+      expect.objectContaining({
         userId: '1',
-        chatId: 'missing',
-        body: { type: 'infographic' },
-        loadChat: async () => null,
-        createJob,
+        chatId: 'c1',
+        focusMode: 'agentKnowledge',
       }),
-    ).rejects.toMatchObject({ status: 404, code: 'not_found' });
-    expect(createJob).not.toHaveBeenCalled();
+    );
+    expect(createJob).toHaveBeenCalled();
+    expect(result.job.id).toBe('job_1');
   });
 
   it('throws 404 when chat belongs to another user', async () => {

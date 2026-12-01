@@ -35,6 +35,7 @@ export async function POST(req: Request) {
         pins: Array.isArray(rec.pins) ? (rec.pins as never) : undefined,
         previousItemId:
           typeof rec.previousItemId === 'string' ? rec.previousItemId : undefined,
+        focusMode: typeof rec.focusMode === 'string' ? rec.focusMode : undefined,
       },
     });
     return NextResponse.json(result, { status: 202 });

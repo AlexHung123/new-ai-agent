@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { unauthorized, userIdFrom } from '@/lib/knowledge/http';
-import { loadStudioChat } from '@/lib/studio/createStudioJobForUser';
+import { getStudioChat } from '@/lib/studio/createStudioJobForUser';
 import { jsonFromStudioError } from '@/lib/studio/http';
 import { listStudioItems } from '@/lib/studio/studioClient';
 import { stripStudioItemsPayload } from '@/lib/studio/stripItem';
@@ -19,7 +19,11 @@ export async function GET(req: Request) {
     );
   }
   try {
-    await loadStudioChat(userId, chatId);
+    const chat = await getStudioChat(userId, chatId);
+    if (!chat) {
+      // Client-generated chat ids are only persisted on first message / Studio job.
+      return NextResponse.json({ items: [] });
+    }
     const body = await listStudioItems(userId, chatId);
     return NextResponse.json(stripStudioItemsPayload(body));
   } catch (error) {

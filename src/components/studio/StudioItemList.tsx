@@ -39,10 +39,14 @@ export function StudioItemList({
     <ul className="studio-item-list">
       {items.map((item) => (
         <li key={item.id} className="studio-item">
+          <span
+            className={`studio-item-icon is-${item.type}`}
+            aria-hidden="true"
+          />
           <div className="studio-item-main">
             <span className="studio-item-title">{item.title || 'Untitled'}</span>
             <span className="studio-item-meta">
-              {item.type.replace('_', ' ')} · {item.source_count} sources ·{' '}
+              {item.source_count} {item.source_count === 1 ? 'source' : 'sources'} ·{' '}
               {relativeTime(item.updated_at || item.created_at)}
             </span>
           </div>

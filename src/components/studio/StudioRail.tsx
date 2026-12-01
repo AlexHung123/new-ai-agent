@@ -5,18 +5,21 @@ import { useChat } from '@/lib/hooks/useChat';
 import { studioTabId } from '@/lib/chat/writingPreviewTabs';
 import { parseKnowledgePins } from '@/lib/knowledge/library';
 import { getAuthHeaders } from '@/lib/utils/auth';
-import type { StudioItem, StudioPhase1Type } from '@/lib/studio/types';
+import { appApiUrl } from '@/lib/studio/appPath';
+import type { StudioItem, StudioPhase1Type, StudioPin } from '@/lib/studio/types';
 import { STUDIO_PHASE1_TYPES } from '@/lib/studio/types';
 import { useRightPanel } from '../RightPanelContext';
 import { StudioItemPreview, isStudioImageItem } from './StudioItemPreview';
 import { StudioItemList } from './StudioItemList';
 import { StudioTypeButtons } from './StudioTypeButtons';
+import { StudioInfographicDialog } from './StudioInfographicDialog';
+import { StudioHtmlPosterDialog } from './StudioHtmlPosterDialog';
 
 const EMPTY_PINS_COPY =
   "I don't see any sources. Pin a folder from FILES first.";
 
 export default function StudioRail() {
-  const { chatId, knowledgeFolder } = useChat();
+  const { chatId, knowledgeFolder, focusMode } = useChat();
   const {
     studioItems,
     studioItemsError,
@@ -26,6 +29,9 @@ export default function StudioRail() {
   } = useRightPanel();
   const [creating, setCreating] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [infographicOpen, setInfographicOpen] = useState(false);
+  const [htmlPosterOpen, setHtmlPosterOpen] = useState(false);
+  const [regenerateItemId, setRegenerateItemId] = useState<string | undefined>();
   const pins = parseKnowledgePins(knowledgeFolder);
   const hasPins = pins.length > 0;
   const studioItemId =
@@ -36,22 +42,34 @@ export default function StudioRail() {
         item.type === type &&
         (item.status === 'queued' || item.status === 'running'),
     );
+  const visibleError =
+    actionError && studioItemsError && actionError === studioItemsError
+      ? actionError
+      : actionError || studioItemsError;
 
-  const createJob = async (type: StudioPhase1Type, previousItemId?: string) => {
+  const createJob = async (input: {
+    type: StudioPhase1Type;
+    instruction?: string;
+    pins?: StudioPin[];
+    previousItemId?: string;
+  }) => {
     if (!chatId || !hasPins) return;
     setCreating(true);
     setActionError(null);
     try {
-      const res = await fetch('/itms/ai/api/studio/jobs', {
+      const res = await fetch(appApiUrl('/api/studio/jobs'), {
         method: 'POST',
         headers: {
           ...getAuthHeaders(),
           'content-type': 'application/json',
         },
         body: JSON.stringify({
-          type,
+          type: input.type,
           chatId,
-          ...(previousItemId ? { previousItemId } : {}),
+          focusMode,
+          pins: input.pins ?? pins,
+          ...(input.instruction ? { instruction: input.instruction } : {}),
+          ...(input.previousItemId ? { previousItemId: input.previousItemId } : {}),
         }),
       });
       if (!res.ok) {
@@ -61,6 +79,9 @@ export default function StudioRail() {
             'Could not create Studio artifact',
         );
       }
+      setInfographicOpen(false);
+      setHtmlPosterOpen(false);
+      setRegenerateItemId(undefined);
       await refreshStudioItems();
     } catch (error) {
       setActionError(
@@ -74,7 +95,9 @@ export default function StudioRail() {
   const downloadItem = async (item: StudioItem) => {
     try {
       const res = await fetch(
-        `/itms/ai/api/studio/items/${encodeURIComponent(item.id)}/content?download=1`,
+        appApiUrl(
+          `/api/studio/items/${encodeURIComponent(item.id)}/content?download=1`,
+        ),
         { headers: getAuthHeaders() },
       );
       if (!res.ok) throw new Error('Could not download artifact');
@@ -98,7 +121,7 @@ export default function StudioRail() {
     if (!window.confirm(`Delete ${item.title || 'this artifact'}?`)) return;
     try {
       const res = await fetch(
-        `/itms/ai/api/studio/items/${encodeURIComponent(item.id)}`,
+        appApiUrl(`/api/studio/items/${encodeURIComponent(item.id)}`),
         { method: 'DELETE', headers: getAuthHeaders() },
       );
       if (!res.ok) throw new Error('Could not delete artifact');
@@ -134,22 +157,62 @@ export default function StudioRail() {
           infographic: typeBusy('infographic'),
           html_poster: typeBusy('html_poster'),
         }}
-        onCreate={(type) => void createJob(type)}
+        onCreate={(type) => {
+          setActionError(null);
+          setRegenerateItemId(undefined);
+          if (type === 'infographic') setInfographicOpen(true);
+          else setHtmlPosterOpen(true);
+        }}
       />
-      {studioItemsError ? (
-        <p className="studio-rail-error">{studioItemsError}</p>
-      ) : null}
-      {actionError ? <p className="studio-rail-error">{actionError}</p> : null}
+      {visibleError ? <p className="studio-rail-error">{visibleError}</p> : null}
       <StudioItemList
         items={studioItems}
         onOpen={(item) => setStudioItemId(item.id)}
         onDownload={(item) => void downloadItem(item)}
         onDelete={(item) => void deleteItem(item)}
         onRegenerate={(item) => {
-          if ((STUDIO_PHASE1_TYPES as readonly string[]).includes(item.type)) {
-            void createJob(item.type as StudioPhase1Type, item.id);
+          if (!(STUDIO_PHASE1_TYPES as readonly string[]).includes(item.type)) {
+            return;
           }
+          setActionError(null);
+          setRegenerateItemId(item.id);
+          if (item.type === 'infographic') setInfographicOpen(true);
+          else setHtmlPosterOpen(true);
         }}
+      />
+      <StudioInfographicDialog
+        open={infographicOpen}
+        pins={pins}
+        busy={creating}
+        error={infographicOpen ? actionError : null}
+        onClose={() => {
+          setInfographicOpen(false);
+          setRegenerateItemId(undefined);
+        }}
+        onGenerate={({ instruction, pins: nextPins }) =>
+          void createJob({
+            type: 'infographic',
+            instruction,
+            pins: nextPins,
+            previousItemId: regenerateItemId,
+          })
+        }
+      />
+      <StudioHtmlPosterDialog
+        open={htmlPosterOpen}
+        busy={creating}
+        error={htmlPosterOpen ? actionError : null}
+        onClose={() => {
+          setHtmlPosterOpen(false);
+          setRegenerateItemId(undefined);
+        }}
+        onGenerate={({ instruction }) =>
+          void createJob({
+            type: 'html_poster',
+            instruction,
+            previousItemId: regenerateItemId,
+          })
+        }
       />
     </div>
   );
