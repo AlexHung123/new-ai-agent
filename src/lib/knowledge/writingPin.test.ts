@@ -3,8 +3,10 @@ import type { KnowledgeTreeNode } from './types';
 import {
   clampPathToPin,
   clampPathToPins,
+  markdownAliasForPin,
   pathInsidePin,
   pathInsidePins,
+  pinCoversRequestedPath,
   resolveWritingKnowledgePin,
   splitRetrievalLimit,
 } from './writingPin';
@@ -92,6 +94,36 @@ describe('clampPathToPin', () => {
     expect(clampPathToPin('invoices', null)).toBe('invoices');
     expect(clampPathToPin(undefined, null)).toBeNull();
     expect(clampPathToPin('../etc', 'contracts')).toBe('contracts');
+  });
+});
+
+describe('file pin aliases', () => {
+  const pptx = 'fortesting/College ID Matching on LMP V1.8.pptx';
+  const md = 'fortesting/College ID Matching on LMP V1.8.md';
+
+  it('maps an inbox file pin to its markdown sibling', () => {
+    expect(markdownAliasForPin(pptx)).toBe(md);
+    expect(markdownAliasForPin(md)).toBe(md);
+    expect(markdownAliasForPin('fortesting')).toBe('fortesting');
+  });
+
+  it('treats the markdown sibling as inside a file pin', () => {
+    expect(pathInsidePin(md, pptx)).toBe(true);
+    expect(pathInsidePin(pptx, pptx)).toBe(true);
+    expect(pathInsidePin('fortesting', pptx)).toBe(false);
+    expect(pathInsidePin('fortesting/other.md', pptx)).toBe(false);
+    expect(pathInsidePin('fortesting/College ID Matching on LMP V1.8-notes.md', pptx)).toBe(
+      false,
+    );
+  });
+
+  it('lets a parent path select a file pin without widening the pin', () => {
+    expect(pinCoversRequestedPath('fortesting', pptx)).toBe(true);
+    expect(pinCoversRequestedPath(md, pptx)).toBe(true);
+    expect(pinCoversRequestedPath('invoices', pptx)).toBe(false);
+    expect(clampPathToPin('fortesting', pptx)).toBe(pptx);
+    expect(clampPathToPin(md, pptx)).toBe(md);
+    expect(clampPathToPin('invoices', pptx)).toBeNull();
   });
 });
 

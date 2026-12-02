@@ -1173,4 +1173,132 @@ describe('createDochubTools', () => {
     });
   });
 
+  it('lists and searches a pinned pptx via its markdown sibling, not the parent folder', async () => {
+    const pptx = 'fortesting/College ID Matching on LMP V1.8.pptx';
+    const md = 'fortesting/College ID Matching on LMP V1.8.md';
+    const filePinTree = {
+      type: 'dir' as const,
+      name: '',
+      path: '',
+      children: [
+        {
+          type: 'dir' as const,
+          name: 'fortesting',
+          path: 'fortesting',
+          children: [
+            {
+              type: 'file' as const,
+              name: 'College ID Matching on LMP V1.8.pptx',
+              path: pptx,
+              file: {
+                id: 'c1',
+                original_filename: 'College ID Matching on LMP V1.8.pptx',
+                inbox_relpath: pptx,
+                markdown_relpath: md,
+                size_bytes: 10,
+              },
+            },
+            {
+              type: 'file' as const,
+              name: '2026-12-02-based-on-the-doc.md',
+              path: 'fortesting/2026-12-02-based-on-the-doc.md',
+              file: {
+                id: 'n1',
+                original_filename: '2026-12-02-based-on-the-doc.md',
+                inbox_relpath: 'fortesting/2026-12-02-based-on-the-doc.md',
+                markdown_relpath: 'fortesting/2026-12-02-based-on-the-doc.md',
+                size_bytes: 4,
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const filePinCtx = {
+      userId: '1',
+      pin: pptx,
+      mentionedDocuments: [] as const,
+      tree: filePinTree,
+      scopes: [{ path: pptx, library: 'private' as const }],
+    };
+    const tools = createDochubTools();
+    const list = tools.find((tool) => tool.name === 'list')!;
+
+    const listedDefault = await runWithWritingTurn(filePinCtx, () =>
+      list.execute('id', {}),
+    );
+    expect(listedDefault.details).toMatchObject({
+      ok: true,
+      files: [
+        {
+          path: md,
+          name: 'College ID Matching on LMP V1.8.pptx',
+          source: `private:${pptx}`,
+        },
+      ],
+    });
+    expect((listedDefault.details as { files: unknown[] }).files).toHaveLength(1);
+
+    for (const path of ['fortesting', md, `private:${pptx}`, pptx]) {
+      const listed = await runWithWritingTurn(filePinCtx, () =>
+        list.execute('id', { path }),
+      );
+      expect(listed.details).toMatchObject({
+        ok: true,
+        files: [
+          {
+            path: md,
+            name: 'College ID Matching on LMP V1.8.pptx',
+            source: `private:${pptx}`,
+          },
+        ],
+      });
+      expect((listed.details as { files: unknown[] }).files).toHaveLength(1);
+    }
+
+    const outside = await runWithWritingTurn(filePinCtx, () =>
+      list.execute('id', { path: 'invoices' }),
+    );
+    expect(outside.details).toMatchObject({
+      ok: false,
+      error: `path is outside the pinned folders. Currently pinned: private:${pptx}`,
+    });
+
+    const searchFn = vi.fn(async (_user: string, request: { path?: string }) => ({
+      user_id: '1',
+      mode: 'search',
+      query: 'College ID Matching LMP',
+      results: [
+        { file: `qmd://markdown/${md}`, line: 1, snippet: 'College IDs on LMP' },
+        {
+          file: 'qmd://markdown/fortesting/2026-12-02-based-on-the-doc.md',
+          line: 1,
+          snippet: 'other note',
+        },
+      ],
+    }));
+    const search = createDochubTools({ search: searchFn }).find(
+      (tool) => tool.name === 'search',
+    )!;
+    const searched = await runWithWritingTurn(filePinCtx, () =>
+      search.execute('id', { query: 'College ID Matching LMP', path: 'fortesting' }),
+    );
+    expect(searchFn).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({ path: md, query: 'College ID Matching LMP' }),
+      { library: 'private' },
+    );
+    expect(searched.details).toMatchObject({
+      ok: true,
+      hits: [
+        {
+          path: md,
+          source: `private:${pptx}`,
+          snippet: 'College IDs on LMP',
+        },
+      ],
+    });
+    expect((searched.details as { hits: unknown[] }).hits).toHaveLength(1);
+  });
+
 });

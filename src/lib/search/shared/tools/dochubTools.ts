@@ -20,12 +20,14 @@ import {
   parseKnowledgePin,
   pathHasStudioSegment,
 } from '@/lib/knowledge/library';
-import { fileCountInNode, listKnowledgeFiles, nodeAtPath } from '@/lib/knowledge/tree';
+import { fileCountInNode, findFileByDochubPath, listKnowledgeFiles, nodeAtPath } from '@/lib/knowledge/tree';
 import type { KnowledgeTreeNode } from '@/lib/knowledge/types';
 import { hitsFromSearchResults, mergeSearchHits } from '@/lib/knowledge/search';
 import {
   clampPathToPin,
+  markdownAliasForPin,
   pathInsidePin,
+  pinCoversRequestedPath,
   splitRetrievalLimit,
 } from '@/lib/knowledge/writingPin';
 import { parseFsReadLocator } from '@/lib/search/shared/tools/fs/fsReadLocator';
@@ -141,9 +143,7 @@ function scopesMatchingPath(
   const matches = scopes.filter(
     (scope) =>
       (!library || scope.library === library) &&
-      (requested === scope.path ||
-        requested.startsWith(`${scope.path}/`) ||
-        pathInsidePin(requested, scope.path)),
+      pinCoversRequestedPath(requested, scope.path),
   );
   if (matches.length === 0) {
     return { error: pathOutsidePinsError(scopes) };
@@ -180,11 +180,32 @@ function scopeForPath(
   return scopes.find(
     (scope) =>
       (!library || scope.library === library) &&
-      (path === scope.path ||
-        path.startsWith(`${scope.path}/`) ||
-        scope.path.startsWith(`${path}/`) ||
-        pathInsidePin(path, scope.path)),
+      pinCoversRequestedPath(path, scope.path),
   );
+}
+
+
+function isFilePinScope(
+  tree: KnowledgeTreeNode | null,
+  pinPath: string,
+): boolean {
+  if (!pinPath) return false;
+  if (!tree) {
+    return markdownAliasForPin(pinPath) !== pinPath;
+  }
+  const node = nodeAtPath(tree, pinPath);
+  if (node?.type === 'file') return true;
+  return Boolean(findFileByDochubPath(tree, pinPath));
+}
+
+function searchPathForPin(
+  path: string | null,
+  tree: KnowledgeTreeNode | null,
+): string | null {
+  if (!path) return path;
+  const meta = tree ? findFileByDochubPath(tree, path) : null;
+  if (meta?.markdown_relpath) return meta.markdown_relpath;
+  return markdownAliasForPin(path);
 }
 
 function presentError(error: string): string {
@@ -548,13 +569,17 @@ export function createDochubTools(deps?: DochubToolDeps): AgentTool[] {
         const groups = await Promise.all(
           jobs.map(async ({ term, target }) => {
             const source = writingScopeLabel(target);
-            const path =
+            const rawScopePath =
               targets.length === 1
                 ? clampPathToPin(
                     rawPath ? stripLibraryPrefix(rawPath).path : undefined,
                     target.path,
                   )
                 : target.path;
+            const path = searchPathForPin(
+              rawScopePath,
+              treeForLibrary(ctx, target.library),
+            );
             let searchArgs = {
               ...baseArgs,
               ...(term
@@ -889,6 +914,25 @@ export function createDochubTools(deps?: DochubToolDeps): AgentTool[] {
           if (!tree) continue;
           const folderPath = requested || scope.path;
           const source = writingScopeLabel(scope);
+          if (isFilePinScope(tree, scope.path)) {
+            const node =
+              (scope.path ? nodeAtPath(tree, scope.path) : null) ||
+              nodeAtPath(tree, markdownAliasForPin(scope.path));
+            const listed = node ? listKnowledgeFiles(node)[0] : undefined;
+            const meta = findFileByDochubPath(tree, scope.path);
+            addFile(
+              listed?.path ||
+                meta?.markdown_relpath ||
+                markdownAliasForPin(scope.path) ||
+                scope.path,
+              listed?.name ||
+                meta?.original_filename ||
+                node?.name ||
+                basename(scope.path),
+              source,
+            );
+            continue;
+          }
           const node =
             (folderPath ? nodeAtPath(tree, folderPath) : tree) ||
             (scope.path ? nodeAtPath(tree, scope.path) : tree);

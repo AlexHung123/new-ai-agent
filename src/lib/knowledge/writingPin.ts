@@ -63,9 +63,50 @@ export function clampPathToPins(
   return pathInsidePins(safe, usable) ? safe : null;
 }
 
+/** Filename extensions that are treated as a Knowledge file pin, not a folder. */
+const DOCUMENT_FILE_EXT =
+  /\.(pptx?|pdf|docx?|xlsx?|xlsm|odt|odp|ods|rtf|txt|html?|png|jpe?g|gif|webp|svg|csv|json|xml|md)$/i;
+
+function normalizeRelPath(path: string): string {
+  return path.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+}
+
+/**
+ * Markdown sibling of an uploaded inbox file (foo.pptx → foo.md).
+ * Unchanged when the path has no document extension or is already .md.
+ */
+export function markdownAliasForPin(path: string): string {
+  const norm = normalizeRelPath(path);
+  const slash = norm.lastIndexOf('/');
+  const name = slash >= 0 ? norm.slice(slash + 1) : norm;
+  const dir = slash >= 0 ? norm.slice(0, slash + 1) : '';
+  const dot = name.lastIndexOf('.');
+  if (dot <= 0) return norm;
+  const ext = name.slice(dot);
+  if (!DOCUMENT_FILE_EXT.test(ext) || ext.toLowerCase() === '.md') return norm;
+  return `${dir}${name.slice(0, dot)}.md`;
+}
+
 export function pathInsidePin(path: string, pin: string | null): boolean {
   if (!pin) return true;
-  return path === pin || path.startsWith(`${pin}/`);
+  if (path === pin || path.startsWith(`${pin}/`)) return true;
+  const pinMd = markdownAliasForPin(pin);
+  if (pinMd !== pin && (path === pinMd || path.startsWith(`${pinMd}/`))) {
+    return true;
+  }
+  const pathMd = markdownAliasForPin(path);
+  if (pathMd !== path && (pathMd === pin || pathMd === pinMd)) return true;
+  return false;
+}
+
+/** True when `requested` is the pin, inside it, its markdown sibling, or a parent of a file pin. */
+export function pinCoversRequestedPath(requested: string, pin: string): boolean {
+  if (!requested || !pin) return false;
+  return (
+    pathInsidePin(requested, pin) ||
+    pin === requested ||
+    pin.startsWith(`${requested}/`)
+  );
 }
 
 export function clampPathToPin(
@@ -76,7 +117,11 @@ export function clampPathToPin(
     typeof path === 'string' && isSafeRelativePath(path) ? path : null;
   if (!pin) return safe;
   if (!safe) return pin;
-  return pathInsidePin(safe, pin) ? safe : null;
+  if (pathInsidePin(safe, pin)) return safe;
+  // Listing/searching a parent folder of a file pin must clamp to the pin,
+  // not reject or widen to the whole folder.
+  if (pin === safe || pin.startsWith(`${safe}/`)) return pin;
+  return null;
 }
 
 function mentionBoundaryOk(text: string, end: number): boolean {
