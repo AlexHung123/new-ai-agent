@@ -58,6 +58,18 @@ describe('knowledge notes', () => {
         ].join('\n'),
       ),
     ).toBe("reCAPTCHA is Google's free service that protects websites from spam and abuse.");
+    expect(
+      noteTitleFromContent(
+        [
+          'AI生成的回覆可能不準確，使用前請仔細核實。',
+          "I'll read the next document now.",
+          '',
+          "Overall, it's a persuasive internal pitch deck for approving a phased 2026 AI-infrastructure rebuild.",
+        ].join('\n'),
+      ),
+    ).toBe(
+      "Overall, it's a persuasive internal pitch deck for approving a phased 2026 AI-in",
+    );
   });
 
   it('collects note files from a tree', () => {

@@ -65,7 +65,11 @@ function isBoilerplateLine(line: string): boolean {
   const value = line.replace(/[。．.!?！？]+$/g, '').trim();
   if (!value) return true;
   if (value.includes('AI生成的回覆可能不準確')) return true;
-  if (/^i['’]ll read the pinned (document|file|source)s?( now)?$/i.test(value)) {
+  if (
+    /^(i['’]ll|i will|i['’]m going to|let me( just)?)\s+(start by\s+)?(read|open|check|review|look at)\b/i.test(
+      value,
+    )
+  ) {
     return true;
   }
   if (/^summary(\s*\(\s*~?\d+\s*words\s*\))?$/i.test(value)) return true;
