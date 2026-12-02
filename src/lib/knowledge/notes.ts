@@ -61,29 +61,43 @@ function headingText(value: string): string {
   return decodeEntities(value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
 }
 
+function isBoilerplateLine(line: string): boolean {
+  const value = line.replace(/[。．.!?！？]+$/g, '').trim();
+  if (!value) return true;
+  if (value.includes('AI生成的回覆可能不準確')) return true;
+  if (/^i['’]ll read the pinned (document|file|source)s?( now)?$/i.test(value)) {
+    return true;
+  }
+  if (/^summary(\s*\(\s*~?\d+\s*words\s*\))?$/i.test(value)) return true;
+  if (/^retrieved:?$/i.test(value)) return true;
+  return false;
+}
+
 function firstHeading(content: string): string | null {
-  const markdown = content.match(/^\s{0,3}#{1,6}\s+(.+)$/m);
-  const html = content.match(/<h[1-6](?:\s[^>]*)?>([\s\S]*?)<\/h[1-6]>/i);
-  const markdownIndex = markdown?.index ?? -1;
-  const htmlIndex = html?.index ?? -1;
-  if (markdown && (htmlIndex < 0 || markdownIndex < htmlIndex)) {
-    return headingText(markdown[1].replace(/\s+#+$/, '')) || null;
+  const matches: { index: number; text: string }[] = [];
+  for (const match of content.matchAll(/^\s{0,3}#{1,6}\s+(.+)$/gm)) {
+    const text = headingText(match[1].replace(/\s+#+$/, ''));
+    if (text) matches.push({ index: match.index ?? 0, text });
   }
-  if (html) {
-    return headingText(html[1]) || null;
+  for (const match of content.matchAll(/<h[1-6](?:\s[^>]*)?>([\s\S]*?)<\/h[1-6]>/gi)) {
+    const text = headingText(match[1]);
+    if (text) matches.push({ index: match.index ?? 0, text });
   }
-  return null;
+  matches.sort((a, b) => a.index - b.index);
+  return matches.find((item) => !isBoilerplateLine(item.text))?.text ?? null;
 }
 
 export function noteTitleFromContent(content: string): string {
-  const withoutThink = content.replace(/<think>[\s\S]*?<\/think>/gi, '');
+  const withoutThink = content
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/AI生成的回覆可能不準確，使用前請仔細核實。?/g, '');
   const heading = firstHeading(withoutThink);
   if (heading) return heading.slice(0, 80);
   const line =
     decodeEntities(stripMarkup(withoutThink))
       .split(/\r?\n/)
       .map((item) => item.replace(/^#+\s*/, '').trim())
-      .find(Boolean) || 'Note';
+      .find((item) => item && !isBoilerplateLine(item)) || 'Note';
   return line.slice(0, 80);
 }
 

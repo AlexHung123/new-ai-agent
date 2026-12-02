@@ -41,6 +41,25 @@ describe('knowledge notes', () => {
     expect(noteTitleFromContent('<span class="text-sm"></span>')).toBe('Note');
   });
 
+  it('skips the accuracy disclaimer and other boilerplate lines', () => {
+    expect(
+      noteTitleFromContent(
+        '<span class="text-red-500 font-bold">AI生成的回覆可能不準確，使用前請仔細核實。</span>\n# Meeting notes\nBody',
+      ),
+    ).toBe('Meeting notes');
+    expect(
+      noteTitleFromContent(
+        [
+          '<span class="text-red-500 font-bold">AI生成的回覆可能不準確，使用前請仔細核實。</span>',
+          "I'll read the pinned document now.",
+          '',
+          'Summary (~100 words)',
+          "reCAPTCHA is Google's free service that protects websites from spam and abuse.",
+        ].join('\n'),
+      ),
+    ).toBe("reCAPTCHA is Google's free service that protects websites from spam and abuse.");
+  });
+
   it('collects note files from a tree', () => {
     const tree: KnowledgeTreeNode = {
       type: 'dir',
