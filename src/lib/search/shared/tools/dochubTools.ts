@@ -108,6 +108,24 @@ function searchTargets(ctx: WritingTurnContext): WritingKnowledgeScope[] {
   return [];
 }
 
+
+function logKnowledgePinDebug(input: {
+  tool: 'list' | 'search';
+  rawPath: string;
+  scopes: WritingKnowledgeScope[];
+  error: string;
+}): void {
+  console.info('[knowledge-pin-debug]', {
+    tool: input.tool,
+    path: input.rawPath,
+    pins: input.scopes.map((scope) => ({
+      library: scope.library,
+      path: scope.path,
+    })),
+    error: input.error,
+  });
+}
+
 function pathOutsidePinsError(scopes: WritingKnowledgeScope[]): string {
   const labels = scopes.map((scope) => writingScopeLabel(scope));
   if (!labels.length) return 'path is outside the pinned folders';
@@ -464,11 +482,17 @@ export function createDochubTools(deps?: DochubToolDeps): AgentTool[] {
       if (rawPath) {
         const selected = scopesMatchingPath(targets, rawPath);
         if ('error' in selected || selected.length === 0) {
-          return errorResult(
+          const error =
             'error' in selected
               ? selected.error
-              : pathOutsidePinsError(targets),
-          );
+              : pathOutsidePinsError(targets);
+          logKnowledgePinDebug({
+            tool: 'search',
+            rawPath,
+            scopes: targets,
+            error,
+          });
+          return errorResult(error);
         }
         targets = selected;
       } else if (targets.length === 0) {
@@ -814,10 +838,25 @@ export function createDochubTools(deps?: DochubToolDeps): AgentTool[] {
       let scopes = writingTurnScopes(ctx);
       if (rawPath) {
         if (scopes.length === 0) {
-          return errorResult(pathOutsidePinsError(scopes));
+          const error = pathOutsidePinsError(scopes);
+          logKnowledgePinDebug({
+            tool: 'list',
+            rawPath,
+            scopes,
+            error,
+          });
+          return errorResult(error);
         }
         const selected = scopesMatchingPath(scopes, rawPath);
-        if ('error' in selected) return errorResult(selected.error);
+        if ('error' in selected) {
+          logKnowledgePinDebug({
+            tool: 'list',
+            rawPath,
+            scopes,
+            error: selected.error,
+          });
+          return errorResult(selected.error);
+        }
         scopes = selected;
       }
       const files: Array<{ path: string; name: string; source: string }> = [];

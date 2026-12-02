@@ -3,10 +3,10 @@ import { chats } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { isKnowledgeFocusMode } from '@/lib/agents';
 import { formatKnowledgePins, parseKnowledgePins } from '@/lib/knowledge/library';
-import { isStudioEnabled } from './config';
+import { getStudioConfig, isStudioEnabled } from './config';
 import { StudioError, unavailableStudioError } from './errors';
 import { validateStudioJobPins } from './pins';
-import { createStudioJob } from './studioClient';
+import { createStudioJob, logStudioDebug } from './studioClient';
 import { isStudioImplementedType, type StudioJob, type StudioPin } from './types';
 
 export type StudioChatRow = {
@@ -132,7 +132,20 @@ export async function createStudioJobForUser(input: {
   ensureChat?: typeof ensureStudioChat;
   createJob?: typeof createStudioJob;
 }): Promise<{ job: StudioJob }> {
-  if (!isStudioEnabled()) throw unavailableStudioError();
+  const studioBaseUrl = getStudioConfig().baseUrl;
+  const logJob = (fields: Record<string, unknown>) => {
+    logStudioDebug({
+      baseUrl: studioBaseUrl,
+      userId: input.userId,
+      chatId: input.chatId,
+      path: '/v1/studio/jobs',
+      ...fields,
+    });
+  };
+  if (!isStudioEnabled()) {
+    logJob({ status: 503, message: 'Studio is unavailable.', pins: input.body.pins ?? null });
+    throw unavailableStudioError();
+  }
 
   const loadChat = input.loadChat ?? defaultLoadChat;
   const ensureChat = input.ensureChat ?? ensureStudioChat;
@@ -179,8 +192,18 @@ export async function createStudioJobForUser(input: {
         }));
   const validated = validateStudioJobPins(pinsInput);
   if (!validated.ok) {
+    logJob({
+      pins: pinsInput,
+      status: validated.status,
+      message: validated.message,
+    });
     throw new StudioError(validated.status, validated.message, validated.error);
   }
+  logJob({
+    pins: validated.pins,
+    type,
+    message: 'createStudioJobForUser sending job',
+  });
 
   if (!chat) {
     chat = await ensureChat({

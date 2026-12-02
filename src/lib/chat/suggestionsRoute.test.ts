@@ -45,10 +45,11 @@ describe('POST /api/suggestions', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(Array.isArray(body.suggestions)).toBe(true);
-    expect(body.suggestions[0]).toMatch(/^總結/);
-    expect(body.suggestions.some((item: string) => item.includes('剛才的問題'))).toBe(
-      true,
-    );
+    expect(body.suggestions[0]).toMatch(/^Summarise the key points/);
+    expect(
+      body.suggestions.some((item: string) => item.includes('last question')),
+    ).toBe(true);
+    expect(JSON.stringify(body.suggestions)).not.toMatch(/總結|剛才的問題/);
   });
 
   it('returns an empty list when no pins are provided', async () => {

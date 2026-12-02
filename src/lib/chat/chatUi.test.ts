@@ -59,4 +59,14 @@ describe('chat citation and note UI contracts', () => {
     const box = readSrc('../../components/MessageBox.tsx');
     expect(box).not.toMatch(/ThumbsUp|ThumbsDown|thumbs-up|thumbs-down/);
   });
+
+  it('keeps the suggested-questions heading and pin questions in English', () => {
+    const suggested = readSrc('../../components/SuggestedQuestions.tsx');
+    const empty = readSrc('../../components/EmptyChat.tsx');
+    const route = readSrc('../../app/api/suggestions/route.ts');
+    expect(suggested).toMatch(/Suggested questions/);
+    expect(suggested).not.toMatch(/建議問題/);
+    expect(empty).toMatch(/questionsFromPins\(knowledgeFolder\)/);
+    expect(route).toMatch(/locale: 'en'/);
+  });
 });

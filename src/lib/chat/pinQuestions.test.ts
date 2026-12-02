@@ -13,12 +13,13 @@ describe('pin questions', () => {
     expect(questionsFromPins('')).toEqual([]);
   });
 
-  it('builds Traditional Chinese questions from pin names', () => {
+  it('builds English questions even when the locale is Traditional Chinese', () => {
     const questions = questionsFromPins('private:policy/fees.md', {
       locale: 'zh-Hant',
     });
     expect(questions[0]).toContain('fees.md');
-    expect(questions[0]).toMatch(/^總結/);
+    expect(questions[0]).toMatch(/^Summarise the key points/);
+    expect(questions.join('\n')).not.toMatch(/總結|建議問題|關鍵結論/);
     expect(questions).toHaveLength(3);
   });
 

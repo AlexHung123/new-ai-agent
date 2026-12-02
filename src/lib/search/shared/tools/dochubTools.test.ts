@@ -323,6 +323,44 @@ describe('createDochubTools', () => {
     });
   });
 
+  it('logs [knowledge-pin-debug] when list or search rejects a path outside the pins', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const tools = createDochubTools({ search: vi.fn() });
+    const search = tools.find((t) => t.name === 'search')!;
+    const list = tools.find((t) => t.name === 'list')!;
+    const scoped = {
+      ...ctx,
+      scopes: [{ path: 'contracts/2024', library: 'private' as const }],
+    };
+    await runWithWritingTurn(scoped, () =>
+      search.execute('id', { query: 'plan', path: 'fortesting' }),
+    );
+    await runWithWritingTurn(scoped, () =>
+      list.execute('id', { path: 'notes/2026-12-02-overview.md' }),
+    );
+    const debug = info.mock.calls
+      .filter((call) => call[0] === '[knowledge-pin-debug]')
+      .map((call) => call[1] as Record<string, unknown>);
+    expect(debug).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          tool: 'search',
+          path: 'fortesting',
+          error: expect.stringMatching(/path is outside the pinned/),
+          pins: expect.arrayContaining([
+            expect.objectContaining({ library: 'private', path: 'contracts/2024' }),
+          ]),
+        }),
+        expect.objectContaining({
+          tool: 'list',
+          path: 'notes/2026-12-02-overview.md',
+          error: expect.stringMatching(/path is outside the pinned/),
+        }),
+      ]),
+    );
+    info.mockRestore();
+  });
+
   it('searches and reads a structured folder through Dochub even if a local wiki root is present', async () => {
     const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');

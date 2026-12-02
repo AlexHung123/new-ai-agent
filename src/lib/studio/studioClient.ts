@@ -35,6 +35,67 @@ function depsOf(deps?: StudioClientDeps): {
   };
 }
 
+
+const STUDIO_DEBUG_PREFIX = '[studio-debug]';
+const STUDIO_DEBUG_MESSAGE_MAX = 240;
+
+function shortStudioDebugMessage(value: unknown): string {
+  if (value == null) return '';
+  if (value instanceof Error) return value.message.slice(0, STUDIO_DEBUG_MESSAGE_MAX);
+  if (typeof value === 'string') return value.slice(0, STUDIO_DEBUG_MESSAGE_MAX);
+  if (typeof value === 'object') {
+    const rec = value as Record<string, unknown>;
+    const job =
+      rec.job && typeof rec.job === 'object'
+        ? (rec.job as Record<string, unknown>)
+        : null;
+    const parts = [
+      typeof rec.message === 'string' ? rec.message : '',
+      typeof rec.error === 'string' ? rec.error : '',
+      typeof job?.id === 'string' ? `job=${job.id}` : '',
+      typeof job?.status === 'string' ? `status=${job.status}` : '',
+    ].filter(Boolean);
+    if (parts.length) return parts.join(' ').slice(0, STUDIO_DEBUG_MESSAGE_MAX);
+    try {
+      return JSON.stringify(value).slice(0, STUDIO_DEBUG_MESSAGE_MAX);
+    } catch {
+      return '';
+    }
+  }
+  return String(value).slice(0, STUDIO_DEBUG_MESSAGE_MAX);
+}
+
+function pinsFromRequestBody(body: BodyInit | null | undefined): unknown {
+  if (typeof body !== 'string') return undefined;
+  try {
+    const parsed = JSON.parse(body) as { pins?: unknown };
+    return Array.isArray(parsed.pins) ? parsed.pins : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const STUDIO_DEBUG_REDACTED_KEYS = new Set([
+  'authorization',
+  'cookie',
+  'headers',
+  'token',
+  'cookies',
+]);
+
+export function logStudioDebug(fields: Record<string, unknown>): void {
+  const safe: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (STUDIO_DEBUG_REDACTED_KEYS.has(key.toLowerCase())) continue;
+    safe[key] = value;
+  }
+  console.info(STUDIO_DEBUG_PREFIX, safe);
+}
+
+function isCreateStudioJobRequest(path: string, method: string): boolean {
+  return path === '/v1/studio/jobs' && method.toUpperCase() === 'POST';
+}
+
 function userHeaders(userId: string, extra?: Record<string, string>): Headers {
   const headers = new Headers(extra);
   headers.set('X-User-Id', userId);
@@ -60,7 +121,22 @@ async function send(
   deps?: StudioClientDeps,
 ): Promise<unknown> {
   const { fetch: doFetch, config } = depsOf(deps);
-  if (!isStudioEnabled(config)) throw unavailableStudioError();
+  const method = (init.method || 'GET').toUpperCase();
+  const debugCreate = isCreateStudioJobRequest(path, method);
+  const logCreate = (fields: Record<string, unknown>) => {
+    if (!debugCreate) return;
+    logStudioDebug({
+      baseUrl: config.baseUrl,
+      userId: userId ?? null,
+      pins: pinsFromRequestBody(init.body),
+      path,
+      ...fields,
+    });
+  };
+  if (!isStudioEnabled(config)) {
+    logCreate({ status: 503, message: 'Studio is unavailable.' });
+    throw unavailableStudioError();
+  }
   const url = `${config.baseUrl}${path}`;
   const headers = userId
     ? userHeaders(
@@ -81,16 +157,24 @@ async function send(
     if (res.status >= 400) {
       const rec =
         body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+      const message =
+        typeof rec.message === 'string' ? rec.message : 'Studio request failed';
+      logCreate({ status: res.status, message: shortStudioDebugMessage(rec || message) });
       throw new StudioError(
         res.status,
-        typeof rec.message === 'string' ? rec.message : 'Studio request failed',
+        message,
         typeof rec.error === 'string' ? rec.error : undefined,
         rec.job,
       );
     }
+    logCreate({ status: res.status, message: shortStudioDebugMessage(body) });
     return body;
   } catch (error) {
     if (error instanceof StudioError) throw error;
+    logCreate({
+      status: null,
+      message: shortStudioDebugMessage(error) || 'Studio is unavailable.',
+    });
     throw unavailableStudioError();
   }
 }
