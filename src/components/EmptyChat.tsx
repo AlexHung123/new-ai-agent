@@ -1,9 +1,6 @@
 import EmptyChatMessageInput from './EmptyChatMessageInput';
 import SuggestedQuestions from './SuggestedQuestions';
-import {
-  questionLocaleFromLanguage,
-  questionsFromPins,
-} from '@/lib/chat/pinQuestions';
+import { questionsFromPins } from '@/lib/chat/pinQuestions';
 import SettingsButtonMobile from '@/components/Settings/SettingsButtonMobile';
 import { useChat } from '@/lib/hooks/useChat';
 import {
@@ -17,11 +14,7 @@ const EmptyChat = () => {
   const { focusMode, knowledgeFolder, sendMessage, loading } = useChat();
   const pinQuestions =
     isKnowledgeFocusMode(focusMode)
-      ? questionsFromPins(knowledgeFolder, {
-          locale: questionLocaleFromLanguage(
-            typeof navigator !== 'undefined' ? navigator.language : undefined,
-          ),
-        })
+      ? questionsFromPins(knowledgeFolder)
       : [];
 
   const focusDescriptions: Record<string, string> = {

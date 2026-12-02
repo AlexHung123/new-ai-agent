@@ -1,8 +1,5 @@
 import { NextResponse } from 'next/server';
-import {
-  questionLocaleFromLanguage,
-  questionsFromPins,
-} from '@/lib/chat/pinQuestions';
+import { questionsFromPins } from '@/lib/chat/pinQuestions';
 import { unauthorized, userIdFrom } from '@/lib/knowledge/http';
 
 export const runtime = 'nodejs';
@@ -31,12 +28,9 @@ export async function POST(req: Request) {
   }
   const knowledgeFolder =
     typeof body.knowledgeFolder === 'string' ? body.knowledgeFolder : '';
-  const locale = questionLocaleFromLanguage(
-    typeof body.locale === 'string' ? body.locale : undefined,
-  );
   return NextResponse.json({
     suggestions: questionsFromPins(knowledgeFolder, {
-      locale,
+      locale: 'en',
       lastUserMessage: lastUserContent(body.chatHistory),
     }),
   });

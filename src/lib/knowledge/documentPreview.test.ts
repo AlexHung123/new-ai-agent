@@ -56,3 +56,32 @@ describe('native document preview wiring', () => {
     expect(viewer).not.toMatch(/\/api\/writing\/files\//);
   });
 });
+
+describe('writing preview scroll for full markdown notes', () => {
+  it('does not clamp or silently truncate note content, and the preview pane can scroll', () => {
+    const css = readSrc('../../app/globals.css');
+    const writing = readSrc('../../components/WritingPreviewPanel.tsx');
+    const block = (selector: string) => {
+      const needle = `\n${selector} {`;
+      const start = css.indexOf(needle);
+      if (start === -1) return '';
+      const from = start + 1;
+      const end = css.indexOf('\n}', from);
+      return end === -1 ? '' : css.slice(from, end + 2);
+    };
+    const documentPreview = block('.document-preview');
+    const body = block('.document-preview-body');
+    const markdown = block('.document-preview-markdown');
+    const shell = block('.file-viewer-shell');
+    expect(documentPreview).toMatch(/flex: 1 1 0%/);
+    expect(documentPreview).toMatch(/min-height: 0/);
+    expect(body).toMatch(/overflow-y:\s*auto/);
+    expect(body).toMatch(/min-height: 0/);
+    expect(markdown).toMatch(/overflow:\s*auto/);
+    expect(markdown).toMatch(/flex: 1 1 0%/);
+    expect(shell).toMatch(/flex: 1 1 0%/);
+    expect(shell).toMatch(/min-height: 0/);
+    expect(writing).toMatch(/<Markdown>\{file\?\.content \|\| ''\}<\/Markdown>/);
+    expect(writing).not.toMatch(/max_lines|maxLines|max_bytes|line-clamp/);
+  });
+});

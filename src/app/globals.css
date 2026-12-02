@@ -1986,10 +1986,16 @@ body:has(.workspace-panel-chrome:not(:has(button))) .chat-topbar {
 
 .right-panel-body {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+}
+
+.right-panel-body > * {
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
 }
 
 .panel-resize-handle {
@@ -2143,9 +2149,11 @@ body:has(.html-close-itms) .document-preview-tabs {
 .document-preview {
   display: flex;
   flex-direction: column;
+  flex: 1 1 0%;
   width: 100%;
   height: 100%;
   min-height: 0;
+  overflow: hidden;
 }
 
 .document-preview-tabs {
@@ -2162,10 +2170,11 @@ body:has(.html-close-itms) .document-preview-tabs {
 
 .document-preview-body {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .document-preview-body .html-page-embed {
@@ -2295,7 +2304,7 @@ body:has(.html-close-itms) .document-preview-tabs {
 
 .file-viewer-shell {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
@@ -2408,7 +2417,7 @@ body:has(.html-close-itms) .document-preview-tabs {
   margin: 0;
   padding: 16px 18px;
   overflow: auto;
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   min-height: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
@@ -2418,7 +2427,7 @@ body:has(.html-close-itms) .document-preview-tabs {
 }
 
 .document-preview-markdown {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   min-height: 0;
   overflow: auto;
   padding: 20px 24px 32px;

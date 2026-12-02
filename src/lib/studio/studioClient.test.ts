@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStudioJob, getStudioJob, getStudioItemContent, listStudioItems } from './studioClient';
 import { StudioError } from './errors';
 import { stripStudioItem } from './stripItem';
@@ -272,5 +272,80 @@ describe('getStudioJob', () => {
     expect((body as { item: Record<string, unknown> }).item).not.toHaveProperty(
       'dochub_file_id',
     );
+  });
+});
+
+describe('studio-debug logs', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('logs baseUrl, user, pins, path, status, and a short message when creating a job', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const fetchFn = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          job: { id: 'job_1', type: 'infographic', status: 'queued' },
+        }),
+        { status: 202, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    await createStudioJob(
+      'user-42',
+      {
+        type: 'infographic',
+        chatId: 'c1',
+        pins: [{ library: 'private', path: 'College ID Matching on LMP V1.8.pptx' }],
+      },
+      { fetch: fetchFn, config },
+    );
+    const debugCalls = info.mock.calls.filter((call) => call[0] === '[studio-debug]');
+    expect(debugCalls.length).toBeGreaterThanOrEqual(1);
+    const payload = debugCalls[0][1] as Record<string, unknown>;
+    expect(payload.baseUrl).toBe('http://192.168.1.56/studio');
+    expect(payload.userId).toBe('user-42');
+    expect(payload.path).toBe('/v1/studio/jobs');
+    expect(payload.status).toBe(202);
+    expect(payload.pins).toEqual([
+      { library: 'private', path: 'College ID Matching on LMP V1.8.pptx' },
+    ]);
+    expect(String(payload.message)).toMatch(/job_1|queued/);
+    expect(JSON.stringify(payload).toLowerCase()).not.toMatch(
+      /authorization|cookie|bearer/,
+    );
+  });
+
+  it('logs the short error when Studio returns a failure status', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const fetchFn = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          error: 'no_readable_sources',
+          message: 'No readable sources under the pinned folders',
+        }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    await expect(
+      createStudioJob(
+        '1',
+        {
+          type: 'infographic',
+          chatId: 'c1',
+          pins: [{ library: 'private', path: 'notes/a.pptx' }],
+        },
+        { fetch: fetchFn, config },
+      ),
+    ).rejects.toBeInstanceOf(StudioError);
+    const payload = info.mock.calls.find((call) => call[0] === '[studio-debug]')?.[1] as
+      | Record<string, unknown>
+      | undefined;
+    expect(payload).toMatchObject({
+      baseUrl: 'http://192.168.1.56/studio',
+      userId: '1',
+      path: '/v1/studio/jobs',
+      status: 400,
+    });
+    expect(String(payload?.message)).toMatch(/No readable sources/);
   });
 });
