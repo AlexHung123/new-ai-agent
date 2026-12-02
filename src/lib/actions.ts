@@ -1,4 +1,5 @@
 import { Message } from '@/components/ChatWindow';
+import { getAuthHeaders } from '@/lib/utils/auth';
 
 export const getSuggestions = async (
   chatHistory: Message[],
@@ -7,9 +8,7 @@ export const getSuggestions = async (
 ) => {
   const res = await fetch(`/itms/ai/api/suggestions`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify({
       chatHistory,
       knowledgeFolder,

@@ -39,7 +39,10 @@ describe('chat citation and note UI contracts', () => {
     expect(chat).toMatch(/getSuggestions\(/);
     expect(chat).toMatch(/knowledgeFolderRef\.current/);
     expect(actions).toMatch(/knowledgeFolder/);
+    expect(actions).toMatch(/getAuthHeaders/);
     expect(mw).toMatch(/['"]\/api\/suggestions['"]/);
+    const matcher = mw.slice(mw.indexOf('matcher:'));
+    expect(matcher).toMatch(/['"]\/api\/suggestions['"]/);
   });
 
   it('saves a note through the existing knowledge files upload', () => {

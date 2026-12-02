@@ -36,6 +36,18 @@ describe('knowledge library pins', () => {
     ]);
   });
 
+  it('drops public sfc and unsafe paths, and keeps private sfc', () => {
+    expect(parseKnowledgePins('public:sfc')).toEqual([]);
+    expect(parseKnowledgePins('public:sfc/wiki')).toEqual([]);
+    expect(formatKnowledgePins([{ library: 'public', path: 'sfc' }])).toBe('');
+    expect(formatKnowledgePins([{ library: 'private', path: '../x' }])).toBe(
+      '',
+    );
+    expect(parseKnowledgePins('private:sfc')).toEqual([
+      { library: 'private', path: 'sfc' },
+    ]);
+  });
+
   it('parses visibility and defaults to private', () => {
     expect(parseKnowledgeLibrary('public')).toBe('public');
     expect(parseKnowledgeLibrary('shared')).toBe('public');

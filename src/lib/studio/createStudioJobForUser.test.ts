@@ -109,6 +109,48 @@ describe('createStudioJobForUser', () => {
     expect(createJob).not.toHaveBeenCalled();
   });
 
+  it('does not persist a chat when job pins fail validation', async () => {
+    const ensureChat = vi.fn();
+    const createJob = vi.fn();
+    await expect(
+      createStudioJobForUser({
+        userId: '1',
+        chatId: 'c1',
+        body: {
+          type: 'infographic',
+          pins: [{ library: 'public', path: 'sfc' }],
+          focusMode: 'agentKnowledge',
+        },
+        loadChat: async () => null,
+        ensureChat,
+        createJob,
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(ensureChat).not.toHaveBeenCalled();
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it('does not persist a chat when job pins are an unsafe path', async () => {
+    const ensureChat = vi.fn();
+    const createJob = vi.fn();
+    await expect(
+      createStudioJobForUser({
+        userId: '1',
+        chatId: 'c1',
+        body: {
+          type: 'infographic',
+          pins: [{ library: 'private', path: '../x' }],
+          focusMode: 'agentKnowledge',
+        },
+        loadChat: async () => null,
+        ensureChat,
+        createJob,
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(ensureChat).not.toHaveBeenCalled();
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
   it('rejects video_overview as unsupported_type', async () => {
     const createJob = vi.fn();
     await expect(

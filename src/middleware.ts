@@ -87,5 +87,6 @@ export const config = {
     '/api/wcms-content/:path*',
     '/api/knowledge/:path*',
     '/api/studio/:path*',
+    '/api/suggestions',
   ],
 };

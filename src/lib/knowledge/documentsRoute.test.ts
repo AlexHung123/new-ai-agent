@@ -67,4 +67,35 @@ describe('GET /api/knowledge/documents', () => {
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(getDocument).not.toHaveBeenCalled();
   });
+
+  it('rejects path traversal', async () => {
+    for (const path of ['../x', 'foo/../../bar']) {
+      const res = await GET(
+        req(
+          `http://localhost/itms/ai/api/knowledge/documents?path=${encodeURIComponent(path)}`,
+          '1',
+        ),
+      );
+      expect(res.status).toBe(400);
+    }
+    expect(getDocument).not.toHaveBeenCalled();
+  });
+
+  it('rejects hidden public sfc paths', async () => {
+    const byQuery = await GET(
+      req(
+        'http://localhost/itms/ai/api/knowledge/documents?path=sfc/wiki/index.md&library=public',
+        '1',
+      ),
+    );
+    const byPin = await GET(
+      req(
+        'http://localhost/itms/ai/api/knowledge/documents?path=public:sfc/wiki/index.md',
+        '1',
+      ),
+    );
+    expect(byQuery.status).toBe(400);
+    expect(byPin.status).toBe(400);
+    expect(getDocument).not.toHaveBeenCalled();
+  });
 });

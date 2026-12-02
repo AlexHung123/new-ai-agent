@@ -206,7 +206,9 @@ function isUsablePin(
   pin: KnowledgePin | null | undefined,
 ): pin is KnowledgePin {
   if (!pin || !pin.path) return false;
+  if (!isSafeRelativePath(pin.path)) return false;
   if (isHiddenPrivateFolder(pin.path)) return false;
+  if (pin.library === 'public' && isHiddenPublicFolder(pin.path)) return false;
   return true;
 }
 

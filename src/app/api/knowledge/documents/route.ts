@@ -6,9 +6,11 @@ import {
   userIdFrom,
 } from '@/lib/knowledge/http';
 import {
+  isHiddenPublicFolder,
   parseKnowledgeLibrary,
   parseKnowledgePin,
 } from '@/lib/knowledge/library';
+import { isSafeRelativePath } from '@/lib/knowledge/paths';
 import {
   isReservedStudioPath,
   reservedStudioResponse,
@@ -30,11 +32,17 @@ export async function GET(req: Request) {
   if (!path) {
     return NextResponse.json({ message: 'path is required' }, { status: 400 });
   }
+  if (!isSafeRelativePath(path)) {
+    return NextResponse.json({ message: 'Invalid path' }, { status: 400 });
+  }
   if (isReservedStudioPath(path)) return reservedStudioResponse();
   const rawLibrary =
     url.searchParams.get('library') ||
     (pin && rawPath.includes(':') ? pin.library : '');
   const library = parseKnowledgeLibrary(rawLibrary, 'private');
+  if (library === 'public' && isHiddenPublicFolder(path)) {
+    return NextResponse.json({ message: 'Invalid path' }, { status: 400 });
+  }
   const fromLineRaw = url.searchParams.get('from_line');
   const maxLinesRaw = url.searchParams.get('max_lines');
   const fromLine = fromLineRaw ? Number(fromLineRaw) : undefined;

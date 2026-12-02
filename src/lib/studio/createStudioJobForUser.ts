@@ -141,21 +141,7 @@ export async function createStudioJobForUser(input: {
   if (chat && chat.userId !== input.userId) {
     throw new StudioError(404, 'Chat not found.', 'not_found');
   }
-  if (!chat) {
-    const pinFolder = Array.isArray(input.body.pins)
-      ? formatKnowledgePins(
-          input.body.pins.map((pin) => ({ library: pin.library, path: pin.path })),
-        ) || null
-      : null;
-    chat = await ensureChat({
-      userId: input.userId,
-      chatId: input.chatId,
-      focusMode: input.body.focusMode,
-      knowledgeFolder: pinFolder,
-      title: typeof input.body.title === 'string' ? input.body.title : undefined,
-    });
-  }
-  if (!isKnowledgeFocusMode(chat.focusMode)) {
+  if (chat && !isKnowledgeFocusMode(chat.focusMode)) {
     throw new StudioError(
       400,
       'Studio is only available on Agent Knowledge chats.',
@@ -187,13 +173,23 @@ export async function createStudioJobForUser(input: {
   const pinsInput =
     fromBody.length > 0
       ? fromBody
-      : parseKnowledgePins(chat.knowledgeFolder).map((pin) => ({
+      : parseKnowledgePins(chat?.knowledgeFolder).map((pin) => ({
           library: pin.library,
           path: pin.path,
         }));
   const validated = validateStudioJobPins(pinsInput);
   if (!validated.ok) {
     throw new StudioError(validated.status, validated.message, validated.error);
+  }
+
+  if (!chat) {
+    chat = await ensureChat({
+      userId: input.userId,
+      chatId: input.chatId,
+      focusMode: input.body.focusMode,
+      knowledgeFolder: formatKnowledgePins(validated.pins) || null,
+      title: typeof input.body.title === 'string' ? input.body.title : undefined,
+    });
   }
 
   return createJob(input.userId, {
