@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, NotebookPen } from 'lucide-react';
+import { Check, Pin } from 'lucide-react';
 import { toast } from 'sonner';
 import { questionLocaleFromLanguage } from '@/lib/chat/pinQuestions';
 import { getAuthHeaders } from '@/lib/utils/auth';
@@ -22,15 +22,14 @@ export default function SaveToNote({
     questionLocaleFromLanguage(
       typeof navigator !== 'undefined' ? navigator.language : undefined,
     ) === 'zh-Hant';
-  const label = zh ? '儲存為筆記' : 'Save to note';
   if (!text) return null;
 
   return (
     <button
       type="button"
-      className="save-to-note"
-      aria-label={label}
-      title={label}
+      className="message-footer-action"
+      aria-label="Save to note"
+      title="Save to note"
       disabled={saving}
       onClick={async () => {
         if (saving) return;
@@ -66,7 +65,8 @@ export default function SaveToNote({
         }
       }}
     >
-      {saved ? <Check size={16} /> : <NotebookPen size={16} />}
+      {saved ? <Check size={15} /> : <Pin size={15} />}
+      Save to note
     </button>
   );
 }

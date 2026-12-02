@@ -45,15 +45,11 @@ describe('chat citation and note UI contracts', () => {
   it('saves a note through the existing knowledge files upload', () => {
     const save = readSrc('../../components/SaveToNote.tsx');
     const box = readSrc('../../components/MessageBox.tsx');
-    const files = readSrc('../../components/WritingKnowledgeFiles.tsx');
     expect(box).toMatch(/SaveToNote/);
     expect(save).toMatch(/uploadKnowledgeFile/);
     expect(save).toMatch(/\/itms\/ai\/api\/knowledge\/files/);
     expect(save).toMatch(/noteRelativePath/);
     expect(save).toMatch(/library: 'private'/);
-    expect(files).toMatch(/collectNoteFiles/);
-    expect(files).toMatch(/Use as source/);
-    expect(files).toMatch(/writing-knowledge-notes/);
   });
 
   it('does not add unused message thumbs', () => {

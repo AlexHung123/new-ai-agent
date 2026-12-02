@@ -14,17 +14,17 @@ describe('FILES phase 3 controls', () => {
     expect(files).not.toMatch(/SourceCheckbox/);
     expect(files).toMatch(/onSelectFolder\(library, child\.path\)/);
     expect(files).toMatch(/writing-knowledge-item\$\{activePins\.has\(pin\)/);
-    expect(files).toMatch(/onSelectFolder\('private', note\.path\)/);
+    expect(files).not.toMatch(/writing-knowledge-notes/);
+    expect(files).not.toMatch(/collectNoteFiles/);
   });
 
-  it('offers source Rename and Remove actions', () => {
+  it('does not offer Rename or Remove in the FILES rail', () => {
     const files = readSrc('../../components/WritingKnowledgeFiles.tsx');
-    const menu = readSrc('../../components/KnowledgeSourceMenu.tsx');
-    expect(files).toMatch(/KnowledgeSourceMenu/);
-    expect(files).toMatch(/renameKnowledgeFile/);
-    expect(files).toMatch(/deleteKnowledgeNode/);
-    expect(menu).toMatch(/Rename/);
-    expect(menu).toMatch(/Remove/);
+    expect(files).not.toMatch(/KnowledgeSourceMenu/);
+    expect(files).not.toMatch(/renameKnowledgeFile/);
+    expect(files).not.toMatch(/deleteKnowledgeNode/);
+    const manager = readSrc('../../components/knowledge/KnowledgeFileManager.tsx');
+    expect(manager).toMatch(/deleteKnowledgeNode/);
   });
 
   it('keeps three-column pane radius and gap on wiki tokens', () => {
