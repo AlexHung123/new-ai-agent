@@ -20,10 +20,67 @@ export function noteSlug(title: string): string {
   return slug || 'note';
 }
 
+const HTML_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
+
+function decodeEntities(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
+    const key = entity.toLowerCase();
+    if (key.startsWith('#x')) {
+      const code = Number.parseInt(key.slice(2), 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+    }
+    if (key.startsWith('#')) {
+      const code = Number.parseInt(key.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+    }
+    return HTML_ENTITIES[key] ?? match;
+  });
+}
+
+function stripMarkup(content: string): string {
+  return content
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    .replace(
+      /<\/?(?:br|p|div|h[1-6]|li|tr|section|article|header|blockquote|pre)(?:\s[^>]*)?\/?>/gi,
+      '\n',
+    )
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{2,}/g, '\n');
+}
+
+function headingText(value: string): string {
+  return decodeEntities(value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+}
+
+function firstHeading(content: string): string | null {
+  const markdown = content.match(/^\s{0,3}#{1,6}\s+(.+)$/m);
+  const html = content.match(/<h[1-6](?:\s[^>]*)?>([\s\S]*?)<\/h[1-6]>/i);
+  const markdownIndex = markdown?.index ?? -1;
+  const htmlIndex = html?.index ?? -1;
+  if (markdown && (htmlIndex < 0 || markdownIndex < htmlIndex)) {
+    return headingText(markdown[1].replace(/\s+#+$/, '')) || null;
+  }
+  if (html) {
+    return headingText(html[1]) || null;
+  }
+  return null;
+}
+
 export function noteTitleFromContent(content: string): string {
-  const cleaned = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  const withoutThink = content.replace(/<think>[\s\S]*?<\/think>/gi, '');
+  const heading = firstHeading(withoutThink);
+  if (heading) return heading.slice(0, 80);
   const line =
-    cleaned
+    decodeEntities(stripMarkup(withoutThink))
       .split(/\r?\n/)
       .map((item) => item.replace(/^#+\s*/, '').trim())
       .find(Boolean) || 'Note';

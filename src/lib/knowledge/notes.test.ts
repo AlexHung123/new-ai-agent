@@ -28,6 +28,19 @@ describe('knowledge notes', () => {
     );
   });
 
+  it('strips HTML before naming and prefers a real heading', () => {
+    expect(
+      noteTitleFromContent('<span class="text-sm">LMP 的使用位置</span>\nBody'),
+    ).toBe('LMP 的使用位置');
+    expect(
+      noteTitleFromContent(
+        '<span class="text-muted">Intro</span><h2>What is reCAPTCHA</h2><p>Body</p>',
+      ),
+    ).toBe('What is reCAPTCHA');
+    expect(noteTitleFromContent('<p>Fee &amp; Policy</p>')).toBe('Fee & Policy');
+    expect(noteTitleFromContent('<span class="text-sm"></span>')).toBe('Note');
+  });
+
   it('collects note files from a tree', () => {
     const tree: KnowledgeTreeNode = {
       type: 'dir',
