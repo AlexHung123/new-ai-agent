@@ -11,12 +11,17 @@ export const WRITING_KNOWLEDGE_TOOLS = ['search', 'read', 'list'] as const;
 export const WRITING_POSTER_TOOLS = ['read_skill', 'poster_save'] as const;
 export const WRITING_STUDIO_TOOLS = ['create_studio_artifact'] as const;
 
+export type WritingTurnToolName =
+  | (typeof WRITING_KNOWLEDGE_TOOLS)[number]
+  | (typeof WRITING_POSTER_TOOLS)[number]
+  | (typeof WRITING_STUDIO_TOOLS)[number];
+
 export function writingToolsForTurn(
   ctx: WritingTurnContext | undefined = getWritingTurnContext(),
-): string[] {
+): WritingTurnToolName[] {
   if (!ctx) return [];
   const scopes = writingTurnScopes(ctx);
-  const tools =
+  const tools: WritingTurnToolName[] =
     scopes.length === 0 && !ctx.mentionedDocuments.length
       ? [...WRITING_POSTER_TOOLS]
       : [...WRITING_KNOWLEDGE_TOOLS, ...WRITING_POSTER_TOOLS];

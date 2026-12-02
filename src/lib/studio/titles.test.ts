@@ -7,7 +7,7 @@ describe('studioDisplayTitle', () => {
     expect(
       studioDisplayTitle('Infographic · 123/What is reCAPTCHA.docx'),
     ).toBe('123/What is reCAPTCHA.docx');
-    expect(studioDisplayTitle('HTML poster · notes')).toBe('notes');
+    expect(studioDisplayTitle('HTML · notes')).toBe('notes');
     expect(studioDisplayTitle('Slide deck · Deck')).toBe('Deck');
     expect(studioDisplayTitle('Audio overview · Briefing')).toBe('Briefing');
     expect(studioDisplayTitle('Report · Fees')).toBe('Fees');
@@ -38,7 +38,7 @@ describe('studioDisplayTitle', () => {
 
   it('covers every known Studio type label', () => {
     expect(STUDIO_TYPE_LABELS.infographic).toBe('Infographic');
-    expect(STUDIO_TYPE_LABELS.html_poster).toBe('HTML poster');
+    expect(STUDIO_TYPE_LABELS.html_poster).toBe('HTML');
     expect(STUDIO_TYPE_LABELS.slides).toBe('Slide deck');
     expect(STUDIO_TYPE_LABELS.video_overview).toBe('Video overview');
     for (const label of Object.values(STUDIO_TYPE_LABELS)) {

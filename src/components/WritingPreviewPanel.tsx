@@ -11,6 +11,10 @@ import {
   usesNativeDocumentPreview,
 } from '@/lib/writing/fileKind';
 import { formatWritingBytes } from '@/lib/writing/types';
+import {
+  filePreviewSource,
+  type FilePreviewSource,
+} from '@/lib/chat/writingPreviewTabs';
 import { HtmlPageEmbed } from './HtmlPageEmbed';
 import PreviewTabBar from './PreviewTabBar';
 import { useRightPanel } from './RightPanelContext';
@@ -50,7 +54,7 @@ function WritingFileView({
   label,
 }: {
   fileId: string;
-  source?: 'knowledge' | 'writing';
+  source?: FilePreviewSource;
   label?: string;
 }) {
   const [file, setFile] = useState<FilePayload | null>(null);
@@ -303,7 +307,7 @@ export default function WritingPreviewPanel() {
         <WritingFileView
           key={active.id}
           fileId={active.fileId}
-          source={active.source}
+          source={filePreviewSource(active.source)}
           label={active.label}
         />
       ) : (

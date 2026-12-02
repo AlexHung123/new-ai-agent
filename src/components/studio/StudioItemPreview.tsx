@@ -35,12 +35,7 @@ export function StudioItemPreview({
   ) {
     return <StudioHtmlEmbed itemId={itemId} onBack={onBack} />;
   }
-  if (
-    item &&
-    isStudioImplementedType(item.type) &&
-    item.type !== 'infographic' &&
-    item.type !== 'html_poster'
-  ) {
+  if (item && isStudioImplementedType(item.type) && item.type !== 'infographic') {
     return (
       <div className="studio-item-preview">
         {onBack ? (

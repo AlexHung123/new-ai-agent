@@ -1,12 +1,21 @@
+export type FilePreviewSource = 'knowledge' | 'writing';
+
 export type PreviewTab = {
   id: string;
   label: string;
   kind: 'file' | 'html' | 'studio';
-  source?: 'knowledge' | 'writing' | 'studio';
+  source?: FilePreviewSource | 'studio';
   fileId?: string;
   pageId?: string;
   studioItemId?: string;
 };
+
+/** WritingFileView only loads knowledge/writing files; studio tabs use StudioRail. */
+export function filePreviewSource(
+  source: PreviewTab['source'],
+): FilePreviewSource | undefined {
+  return source === 'knowledge' || source === 'writing' ? source : undefined;
+}
 
 export function writingFileTabId(fileId: string): string {
   return `file:${fileId}`;

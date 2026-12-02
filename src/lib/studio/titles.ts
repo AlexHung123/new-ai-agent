@@ -2,7 +2,7 @@ import { type StudioType } from './types';
 
 export const STUDIO_TYPE_LABELS: Record<StudioType, string> = {
   infographic: 'Infographic',
-  html_poster: 'HTML poster',
+  html_poster: 'HTML',
   report: 'Report',
   quiz: 'Quiz',
   flashcards: 'Flashcards',

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activeTabAfterClose,
   closePreviewTab,
+  filePreviewSource,
   htmlPageTabId,
   knowledgeFileTabId,
   openPreviewTab,
@@ -108,6 +109,13 @@ describe('writing preview tabs', () => {
     expect(opened).toEqual([{ ...studio, studioItemId: 'item-1' }]);
     const cleared = openPreviewTab(opened, { ...studio, studioItemId: undefined });
     expect(cleared[0].studioItemId).toBeUndefined();
+  });
+
+  it('drops studio source when opening a file preview', () => {
+    expect(filePreviewSource('knowledge')).toBe('knowledge');
+    expect(filePreviewSource('writing')).toBe('writing');
+    expect(filePreviewSource('studio')).toBeUndefined();
+    expect(filePreviewSource(undefined)).toBeUndefined();
   });
 
   it('hides the panel when the last document tab closes', () => {

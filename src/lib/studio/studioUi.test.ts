@@ -112,6 +112,8 @@ describe('studio UI contracts', () => {
     const panel = readSrc('../../components/WritingPreviewPanel.tsx');
     expect(panel).toMatch(/kind === ['"]studio['"]/);
     expect(panel).toMatch(/StudioRail/);
+    expect(panel).toMatch(/filePreviewSource\(active\.source\)/);
+    expect(panel).not.toMatch(/source=\{active\.source\}/);
   });
 
   it('Studio infographic skill does not mention poster_save', () => {
@@ -192,7 +194,7 @@ describe('studio UI contracts', () => {
     expect(labels).toMatch(/Quiz/);
     expect(labels).toMatch(/Slide deck/);
     expect(labels).toMatch(/Video overview/);
-    expect(labels).toMatch(/HTML poster/);
+    expect(labels).toMatch(/html_poster: 'HTML'/);
     expect(labels).toMatch(/Infographic/);
     expect(labels).toMatch(/Report/);
     expect(buttons).toMatch(/Coming soon/);
