@@ -15,6 +15,7 @@ import {
   filePreviewSource,
   type FilePreviewSource,
 } from '@/lib/chat/writingPreviewTabs';
+import { markdownPreviewContent } from '@/lib/knowledge/notes';
 import { HtmlPageEmbed } from './HtmlPageEmbed';
 import PreviewTabBar from './PreviewTabBar';
 import { useRightPanel } from './RightPanelContext';
@@ -173,7 +174,8 @@ function WritingFileView({
   }, [fileId, label, source]);
 
   const title = file?.name || label || 'File';
-  const lineCount = file ? file.content.split('\n').length : 0;
+  const displayContent = markdownPreviewContent(file?.content || '');
+  const lineCount = displayContent ? displayContent.split('\n').length : 0;
   const sizeLabel = original
     ? formatWritingBytes(original.size)
     : file
@@ -226,7 +228,7 @@ function WritingFileView({
                 downloadBlob(title, original);
                 return;
               }
-              if (file) downloadMarkdown(file.name || title, file.content);
+              if (file) downloadMarkdown(file.name || title, displayContent);
             }}
           >
             <svg
@@ -254,7 +256,7 @@ function WritingFileView({
           <p className="document-preview-empty">Loading…</p>
         ) : view === 'source' ? (
           file ? (
-            <pre className="document-preview-source">{file.content}</pre>
+            <pre className="document-preview-source">{displayContent}</pre>
           ) : (
             <p className="document-preview-empty">
               Extracted text is not available for this file.
@@ -266,7 +268,7 @@ function WritingFileView({
           <HtmlDocumentPreview file={original} title={title} />
         ) : (
           <div className="document-preview-markdown markdown-file-preview content markdown">
-            <Markdown>{file?.content || ''}</Markdown>
+            <Markdown>{displayContent}</Markdown>
           </div>
         )}
       </div>

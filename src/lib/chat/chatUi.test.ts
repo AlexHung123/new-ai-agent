@@ -52,6 +52,7 @@ describe('chat citation and note UI contracts', () => {
     expect(save).toMatch(/uploadKnowledgeFile/);
     expect(save).toMatch(/\/itms\/ai\/api\/knowledge\/files/);
     expect(save).toMatch(/noteRelativePath/);
+    expect(save).toMatch(/noteBodyFromContent/);
     expect(save).toMatch(/library: 'private'/);
   });
 

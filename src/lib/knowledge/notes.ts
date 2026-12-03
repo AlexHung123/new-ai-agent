@@ -61,20 +61,66 @@ function headingText(value: string): string {
   return decodeEntities(value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
 }
 
-function isBoilerplateLine(line: string): boolean {
-  const value = line.replace(/[。．.!?！？]+$/g, '').trim();
+const DISCLAIMER_HTML_RE =
+  /<span[^>]*>\s*AI生成的回覆可能不準確[\s\S]*?核實。?\s*<\/span>/gi;
+const DISCLAIMER_TEXT_RE = /AI生成的回覆可能不準確，使用前請仔細核實。?/g;
+const YAML_FRONTMATTER_RE =
+  /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+const YAML_KEY_RE = /^[A-Za-z0-9_-]+:\s*\S/m;
+const AGENT_PREAMBLE_RE =
+  /^(i['’]ll|i will|i['’]m going to|let me( just)?)\s+(start by\s+)?(read|open|check|review|look at)\b/i;
+
+function plainLine(line: string): string {
+  return decodeEntities(line.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '))
+    .replace(/[。．.!?！？]+$/g, '')
+    .trim();
+}
+
+function isAgentPreambleLine(line: string): boolean {
+  const value = plainLine(line);
   if (!value) return true;
   if (value.includes('AI生成的回覆可能不準確')) return true;
-  if (
-    /^(i['’]ll|i will|i['’]m going to|let me( just)?)\s+(start by\s+)?(read|open|check|review|look at)\b/i.test(
-      value,
-    )
-  ) {
-    return true;
-  }
-  if (/^summary(\s*\(\s*~?\d+\s*words\s*\))?$/i.test(value)) return true;
+  if (AGENT_PREAMBLE_RE.test(value)) return true;
   if (/^retrieved:?$/i.test(value)) return true;
   return false;
+}
+
+function isBoilerplateLine(line: string): boolean {
+  const value = plainLine(line);
+  if (!value) return true;
+  if (isAgentPreambleLine(line)) return true;
+  if (/^summary(\s*\(\s*~?\d+\s*words\s*\))?$/i.test(value)) return true;
+  return false;
+}
+
+export function stripMarkdownFrontmatter(content: string): string {
+  const text = String(content || '').replace(/^\uFEFF/, '');
+  const match = text.match(YAML_FRONTMATTER_RE);
+  if (!match) return text;
+  if (!YAML_KEY_RE.test(match[1] || '')) return text;
+  return text.slice(match[0].length);
+}
+
+function stripDisclaimer(content: string): string {
+  return content
+    .replace(DISCLAIMER_HTML_RE, '\n')
+    .replace(DISCLAIMER_TEXT_RE, '');
+}
+
+export function noteBodyFromContent(content: string): string {
+  const withoutThink = stripDisclaimer(
+    String(content || '').replace(/<think>[\s\S]*?<\/think>/gi, ''),
+  );
+  const lines = withoutThink.replace(/\r\n/g, '\n').split('\n');
+  let start = 0;
+  while (start < lines.length && isAgentPreambleLine(lines[start] || '')) {
+    start += 1;
+  }
+  return lines.slice(start).join('\n').trim();
+}
+
+export function markdownPreviewContent(content: string): string {
+  return noteBodyFromContent(stripMarkdownFrontmatter(content));
 }
 
 function firstHeading(content: string): string | null {
@@ -92,13 +138,11 @@ function firstHeading(content: string): string | null {
 }
 
 export function noteTitleFromContent(content: string): string {
-  const withoutThink = content
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
-    .replace(/AI生成的回覆可能不準確，使用前請仔細核實。?/g, '');
-  const heading = firstHeading(withoutThink);
+  const body = noteBodyFromContent(content);
+  const heading = firstHeading(body);
   if (heading) return heading.slice(0, 80);
   const line =
-    decodeEntities(stripMarkup(withoutThink))
+    decodeEntities(stripMarkup(body))
       .split(/\r?\n/)
       .map((item) => item.replace(/^#+\s*/, '').trim())
       .find((item) => item && !isBoilerplateLine(item)) || 'Note';

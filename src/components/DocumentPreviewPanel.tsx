@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Markdown from 'markdown-to-jsx';
 import { useChat } from '@/lib/hooks/useChat';
+import { markdownPreviewContent } from '@/lib/knowledge/notes';
 import { getAuthHeaders } from '@/lib/utils/auth';
 import { parseHtmlPageIds } from '@/lib/html/pageLink';
 import { HtmlPageEmbed } from './HtmlPageEmbed';
@@ -144,7 +145,9 @@ export default function DocumentPreviewPanel() {
         ) : !file ? (
           <p className="document-preview-empty">Loading {filePath}…</p>
         ) : view === 'source' ? (
-          <pre className="document-preview-source">{file.content}</pre>
+          <pre className="document-preview-source">
+            {markdownPreviewContent(file.content)}
+          </pre>
         ) : file.language === 'html' ? (
           <iframe
             className="html-canvas-frame"
@@ -154,7 +157,7 @@ export default function DocumentPreviewPanel() {
           />
         ) : (
           <div className="document-preview-markdown content markdown">
-            <Markdown>{file.content}</Markdown>
+            <Markdown>{markdownPreviewContent(file.content)}</Markdown>
           </div>
         )}
       </div>

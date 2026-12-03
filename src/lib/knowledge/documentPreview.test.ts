@@ -14,6 +14,7 @@ describe('native document preview wiring', () => {
     );
     const preview = readSrc('../../components/knowledge/KnowledgePreview.tsx');
     const writing = readSrc('../../components/WritingPreviewPanel.tsx');
+    const documentPanel = readSrc('../../components/DocumentPreviewPanel.tsx');
     const viewer = readSrc('../../components/NativeDocumentPreview.tsx');
     const wrapper = readSrc('../../components/DocumentNativePreview.tsx');
 
@@ -26,6 +27,7 @@ describe('native document preview wiring', () => {
     expect(preview).toMatch(/DocumentNativePreview/);
     expect(preview).toMatch(/HtmlDocumentPreview/);
     expect(preview).toMatch(/markdown-to-jsx/);
+    expect(preview).toMatch(/markdownPreviewContent/);
     expect(writing).toMatch(/usesNativeDocumentPreview/);
     expect(writing).toMatch(/usesInboxDocumentPreview/);
     expect(writing).toMatch(/HtmlDocumentPreview/);
@@ -34,6 +36,7 @@ describe('native document preview wiring', () => {
     expect(writing).toMatch(/\/original/);
     expect(writing).toMatch(/DocumentNativePreview/);
     expect(writing).toMatch(/markdown-to-jsx/);
+    expect(documentPanel).toMatch(/markdownPreviewContent/);
     expect(viewer).toMatch(/@file-viewer\/react/);
     expect(viewer).toMatch(/@file-viewer\/preset-office/);
     expect(viewer).toMatch(/imageRenderer/);
@@ -81,7 +84,8 @@ describe('writing preview scroll for full markdown notes', () => {
     expect(markdown).toMatch(/flex: 1 1 0%/);
     expect(shell).toMatch(/flex: 1 1 0%/);
     expect(shell).toMatch(/min-height: 0/);
-    expect(writing).toMatch(/<Markdown>\{file\?\.content \|\| ''\}<\/Markdown>/);
+    expect(writing).toMatch(/markdownPreviewContent/);
+    expect(writing).toMatch(/<Markdown>\{displayContent\}<\/Markdown>/);
     expect(writing).not.toMatch(/max_lines|maxLines|max_bytes|line-clamp/);
   });
 });

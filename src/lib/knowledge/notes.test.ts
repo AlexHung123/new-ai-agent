@@ -1,10 +1,15 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { compiler } from 'markdown-to-jsx';
 import { describe, expect, it } from 'vitest';
 import {
   collectNoteFiles,
   isNotePath,
+  markdownPreviewContent,
+  noteBodyFromContent,
   noteRelativePath,
   noteSlug,
   noteTitleFromContent,
+  stripMarkdownFrontmatter,
 } from './notes';
 import type { KnowledgeTreeNode } from './types';
 
@@ -70,6 +75,122 @@ describe('knowledge notes', () => {
     ).toBe(
       "Overall, it's a persuasive internal pitch deck for approving a phased 2026 AI-in",
     );
+  });
+
+  it('strips Dochub YAML frontmatter without eating later --- rules', () => {
+    const saved = [
+      '---',
+      'dochub_file_id: "eb9905e0-83ac-4265-8968-377d75ac3b0a"',
+      'dochub_source: "notes/summary.md"',
+      'dochub_content_type: "text/markdown"',
+      '---',
+      '',
+      '<span class="text-red-500 font-bold">AI生成的回覆可能不準確，使用前請仔細核實。</span>',
+      '',
+      'Let me look at the document first.',
+      '',
+      "Based on the document, here's a summary of about 100 words:",
+      '',
+      '---',
+      '',
+      '**Summary**',
+      '',
+      'College IDs are managed on LMP.',
+      '',
+      '---',
+      '',
+      "Let me know if you'd like it shorter.",
+    ].join('\n');
+
+    const stripped = stripMarkdownFrontmatter(saved);
+    expect(stripped).not.toMatch(/dochub_file_id/);
+    expect(stripped).toMatch(/AI生成的回覆可能不準確/);
+    expect(stripped).toMatch(/\*\*Summary\*\*/);
+    expect(stripped).toMatch(/College IDs are managed on LMP/);
+    expect(stripped).toMatch(/Let me know if you'd like it shorter/);
+
+    expect(
+      stripMarkdownFrontmatter('---\n\n**Summary**\n\nHello\n\n---\n\nFooter'),
+    ).toBe('---\n\n**Summary**\n\nHello\n\n---\n\nFooter');
+  });
+
+  it('keeps only the reply body after the accuracy disclaimer', () => {
+    const chat = [
+      '<span class="text-red-500 font-bold">AI生成的回覆可能不準確，使用前請仔細核實。</span>',
+      '',
+      'Let me look at the document first.',
+      '',
+      "Based on the document, here's a summary of about 100 words:",
+      '',
+      '---',
+      '',
+      '**Summary**',
+      '',
+      'College IDs are managed on LMP.',
+      '',
+      '---',
+      '',
+      "Let me know if you'd like it shorter.",
+    ].join('\n');
+
+    expect(noteBodyFromContent(chat)).toBe(
+      [
+        "Based on the document, here's a summary of about 100 words:",
+        '',
+        '---',
+        '',
+        '**Summary**',
+        '',
+        'College IDs are managed on LMP.',
+        '',
+        '---',
+        '',
+        "Let me know if you'd like it shorter.",
+      ].join('\n'),
+    );
+  });
+
+  it('previews the full note body instead of the last --- section', () => {
+    const stored = [
+      '---',
+      'dochub_file_id: "abc"',
+      'dochub_source: "notes/summary.md"',
+      '---',
+      '',
+      '<span class="text-red-500 font-bold">AI生成的回覆可能不準確，使用前請仔細核實。</span>',
+      '',
+      'Let me look at the document first.',
+      '',
+      '**Summary**',
+      '',
+      'College IDs are managed on LMP.',
+      '',
+      '---',
+      '',
+      "Let me know if you'd like it shorter.",
+    ].join('\n');
+
+    expect(markdownPreviewContent(stored)).toBe(
+      [
+        '**Summary**',
+        '',
+        'College IDs are managed on LMP.',
+        '',
+        '---',
+        '',
+        "Let me know if you'd like it shorter.",
+      ].join('\n'),
+    );
+    expect(markdownPreviewContent(stored)).not.toMatch(/dochub_file_id/);
+    expect(markdownPreviewContent(stored)).not.toMatch(/AI生成的/);
+
+    const rawHtml = renderToStaticMarkup(compiler(stored));
+    expect(rawHtml).not.toMatch(/College IDs/);
+    const previewHtml = renderToStaticMarkup(
+      compiler(markdownPreviewContent(stored)),
+    );
+    expect(previewHtml).toMatch(/College IDs are managed on LMP/);
+    expect(previewHtml).toMatch(/Let me know if you(?:&#x27;|')d like it shorter/);
   });
 
   it('collects note files from a tree', () => {

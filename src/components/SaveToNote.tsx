@@ -6,6 +6,7 @@ import { getAuthHeaders } from '@/lib/utils/auth';
 import { uploadKnowledgeFile } from '@/lib/knowledge/uploadFile';
 import {
   dispatchKnowledgeTreeReload,
+  noteBodyFromContent,
   noteRelativePath,
   noteTitleFromContent,
 } from '@/lib/knowledge/notes';
@@ -17,12 +18,12 @@ export default function SaveToNote({
 }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const text = content.trim();
+  const body = noteBodyFromContent(content);
   const zh =
     questionLocaleFromLanguage(
       typeof navigator !== 'undefined' ? navigator.language : undefined,
     ) === 'zh-Hant';
-  if (!text) return null;
+  if (!body) return null;
 
   return (
     <button
@@ -35,9 +36,9 @@ export default function SaveToNote({
         if (saving) return;
         setSaving(true);
         try {
-          const title = noteTitleFromContent(text);
+          const title = noteTitleFromContent(body);
           const relativePath = noteRelativePath(title);
-          const file = new File([text], relativePath.split('/').pop() || 'note.md', {
+          const file = new File([body], relativePath.split('/').pop() || 'note.md', {
             type: 'text/markdown',
           });
           const result = await uploadKnowledgeFile({

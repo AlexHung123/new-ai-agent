@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import DocumentNativePreview from '@/components/DocumentNativePreview';
 import HtmlDocumentPreview from '@/components/HtmlDocumentPreview';
+import { markdownPreviewContent } from '@/lib/knowledge/notes';
 import {
   usesHtmlDocumentPreview,
   usesNativeDocumentPreview,
@@ -82,7 +83,7 @@ export default function KnowledgePreview({
           </div>
         ) : (
           <div className="knowledge-preview-markdown content markdown">
-            <Markdown>{markdown || ''}</Markdown>
+            <Markdown>{markdownPreviewContent(markdown || '')}</Markdown>
           </div>
         )}
       </div>

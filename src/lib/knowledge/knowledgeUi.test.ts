@@ -109,6 +109,7 @@ describe('knowledge UI contracts', () => {
     expect(listing).not.toMatch(/hit\.title \|\| hit\.file/);
     expect(listing).toMatch(/onOpenHit/);
     expect(preview).toMatch(/markdown-to-jsx/);
+    expect(preview).toMatch(/markdownPreviewContent/);
     expect(preview).toMatch(/DocumentNativePreview/);
     expect(preview).toMatch(/usesNativeDocumentPreview/);
     expect(preview).toMatch(/HtmlDocumentPreview/);
