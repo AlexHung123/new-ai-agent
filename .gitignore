@@ -20,9 +20,6 @@ dist/
 .env.test.local
 .env.production.local
 
-# Config files
-config.toml
-
 # Log files
 logs/
 *.log
@@ -36,7 +33,6 @@ Thumbs.db
 
 # Db
 db.sqlite
-/searxng
 
 certificates
 

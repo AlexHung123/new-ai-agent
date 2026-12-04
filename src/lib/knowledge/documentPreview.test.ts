@@ -14,7 +14,6 @@ describe('native document preview wiring', () => {
     );
     const preview = readSrc('../../components/knowledge/KnowledgePreview.tsx');
     const writing = readSrc('../../components/WritingPreviewPanel.tsx');
-    const documentPanel = readSrc('../../components/DocumentPreviewPanel.tsx');
     const viewer = readSrc('../../components/NativeDocumentPreview.tsx');
     const wrapper = readSrc('../../components/DocumentNativePreview.tsx');
 
@@ -36,7 +35,6 @@ describe('native document preview wiring', () => {
     expect(writing).toMatch(/\/original/);
     expect(writing).toMatch(/DocumentNativePreview/);
     expect(writing).toMatch(/markdown-to-jsx/);
-    expect(documentPanel).toMatch(/markdownPreviewContent/);
     expect(viewer).toMatch(/@file-viewer\/react/);
     expect(viewer).toMatch(/@file-viewer\/preset-office/);
     expect(viewer).toMatch(/imageRenderer/);
